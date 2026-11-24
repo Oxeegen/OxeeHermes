@@ -65,6 +65,7 @@ import {
   inlineErrorMessage,
   isAdmittedSubmissionConflict,
   isForwardedReceipt,
+  isLegacyStreamingReceipt,
   isProviderSetupError,
   isSessionBusyError,
   isTargetSessionBusy,
@@ -1231,6 +1232,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
             if (
               !legacyAccepted &&
+              !isLegacyStreamingReceipt(result) &&
               ((result?.submission_id ?? result?.admission_id) !== submissionId ||
                 (result?.session_id !== undefined && result.session_id !== receiptSessionId) ||
                 !['queued', 'started', 'terminal', 'unknown'].includes(result?.status ?? ''))

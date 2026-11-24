@@ -30,7 +30,7 @@ import {
   setSessions,
   setYoloActive
 } from '@/store/session'
-import { _resetSessionOwnerHoldsForTests } from '@/store/session-states'
+import { $sessionStates, _resetSessionOwnerHoldsForTests } from '@/store/session-states'
 
 import { composerPlainText } from '../rich-editor'
 import type { ChatBarProps } from '../types'
@@ -280,6 +280,8 @@ afterEach(() => {
   setBusy(false)
   setAwaitingResponse(false)
   setMessages([])
+  // A test whose send was admitted leaves its session waiting on a turn the fixture never ends.
+  $sessionStates.set({})
 })
 
 it('keeps a late rejected B submit out of A’s draft and next ordinary Send (#66661)', async () => {

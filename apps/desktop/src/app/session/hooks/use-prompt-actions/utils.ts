@@ -376,6 +376,15 @@ export function isForwardedReceipt(
   return legacyAccepted && result?.forwarded === true && result.status === 'queued'
 }
 
+/** An older gateway (Hermes Agent before the admission receipts, e.g. v0.21) ignores `submission_id`
+ *  and acknowledges an accepted prompt with `{status: 'streaming'}` alone. That is an admission, not a
+ *  foreign receipt: refusing it gave the words back to the composer while the turn ran anyway. */
+export function isLegacyStreamingReceipt(
+  result: { admission_id?: string; status?: string; submission_id?: string } | undefined
+): boolean {
+  return result?.status === 'streaming' && result.submission_id === undefined && result.admission_id === undefined
+}
+
 /** TUI-26: the owner ended the session's voice chat on a typed stop phrase and admitted nothing. The
  * identityless legacy retry gets the same reply (the sidecar forwards it to the ledger owner), and no
  * turn will complete that send either. */
