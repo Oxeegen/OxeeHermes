@@ -210,8 +210,12 @@ if ($DeltaPlan) {
     Where-Object { $bytes = [IO.File]::ReadAllBytes($_.FullName); $bytes[4] -ne 1 })
   Check 'payload: the venv bytecode is reproducible (unchecked-hash)' ($timestampPycs.Count -eq 0) "($($timestampPycs.Count) timestamp pycs, e.g. $($timestampPycs[0].Name))"
   Check 'delta: the prepared folder is gone' (-not (Test-Path "$installDir.oxee-update"))
-  Start-Sleep -Seconds 10
-  Check 'delta: the old folder is deleted' (-not (Test-Path "$installDir.oxee-old"))
+  # The swap script deletes the old folder in the background once the app is back (rd /s /q):
+  # ~50,000 files can take longer than a few seconds on a runner.
+  $deleteWatch = [Diagnostics.Stopwatch]::StartNew()
+  while ((Test-Path "$installDir.oxee-old") -and $deleteWatch.Elapsed.TotalSeconds -lt 180) { Start-Sleep -Seconds 5 }
+  Write-Host ("      old folder gone after {0:N0} s" -f $deleteWatch.Elapsed.TotalSeconds)
+  Check 'delta: the old folder is deleted' (-not (Test-Path "$installDir.oxee-old")) '(still there after 180 s)'
 
   $uninstaller = Join-Path $installDir 'Uninstall Oxee Hermes.exe'
   $watch = [Diagnostics.Stopwatch]::StartNew()
