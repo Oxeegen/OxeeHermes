@@ -637,10 +637,11 @@ describe('the defaults a fresh profile lands on', () => {
   const mac = (appearance: 'dark' | 'light') => defaultTranslucencyValues(appearance, false)
   const win = (appearance: 'dark' | 'light') => defaultTranslucencyValues(appearance, true)
 
-  it('ships glass on, not a lever resting at zero', () => {
+  // Oxee Hermes: the lever rests at zero (an opaque window); glass is the mode raising it picks.
+  it('ships the lever at zero, with glass as the mode raising it picks', () => {
     for (const values of [mac('light'), mac('dark'), win('light'), win('dark')]) {
-      expect(values.intensity).toBeGreaterThan(0)
-      expect(glassActive({ ...values, mode: 'glass' })).toBe(true)
+      expect(values.intensity).toBe(0)
+      expect(glassActive({ ...values, mode: 'glass' })).toBe(false)
     }
 
     for (const appearance of ['light', 'dark'] as const) {

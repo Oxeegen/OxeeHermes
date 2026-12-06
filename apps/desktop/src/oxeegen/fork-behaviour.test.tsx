@@ -1,3 +1,4 @@
+import { defaultTranslucencyValues } from '@hermes/shared/translucency'
 /**
  * Oxeegen fork contract — the behaviour every Oxeegen-specific surface must keep
  * after an upstream merge. A failure here means a merge dropped or bent an
@@ -16,6 +17,7 @@ import { registerAppLocale, resolveTranslations, unregisterAppLocaleSource } fro
 import { keybindAction } from '@/lib/keybinds/actions'
 import { $desktopOnboarding, type DesktopOnboardingState, type OnboardingContext } from '@/store/onboarding'
 import { markOnboardingDecided } from '@/store/onboarding-presence'
+import { $reasoningCollapsedByDefault } from '@/store/reasoning-disclosure'
 import { TITLEBAR_FIXED_TOOLS, titlebarAppActionsClusterCounts } from '@/store/titlebar-app-actions'
 import { BUILTIN_THEMES, DEFAULT_SKIN_NAME } from '@/themes/presets'
 
@@ -392,5 +394,19 @@ describe('onboarding form', () => {
     } finally {
       config.signupUrl = saved
     }
+  })
+})
+
+describe('display defaults', () => {
+  it('starts with an opaque window, on every platform and appearance', () => {
+    for (const isWindows of [true, false]) {
+      for (const appearance of ['light', 'dark'] as const) {
+        expect(defaultTranslucencyValues(appearance, isWindows).intensity, `${appearance} ${isWindows}`).toBe(0)
+      }
+    }
+  })
+
+  it('keeps reasoning collapsed by default in Advanced mode too', () => {
+    expect($reasoningCollapsedByDefault.get()).toBe(true)
   })
 })

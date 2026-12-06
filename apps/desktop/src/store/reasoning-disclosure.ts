@@ -8,13 +8,14 @@ import type { HermesConfig } from '@/types/hermes'
 const REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY = 'hermes.desktop.reasoning.collapsedByDefault'
 
 /** Desktop-local presentation preference; shared backend config must not be changed by a single window.
- *  Simple mode rests reasoning collapsed without touching this preference. */
-const $reasoningCollapsedByDefaultPref = atom(storedBoolean(REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY, false))
+ *  Simple mode rests reasoning collapsed without touching this preference.
+ *  Oxee Hermes: collapsed by default in every mode; the user opens a block to read it. */
+const $reasoningCollapsedByDefaultPref = atom(storedBoolean(REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY, true))
 
 persistStore(
   $reasoningCollapsedByDefaultPref,
   (value, options) => persistBoolean(REASONING_COLLAPSED_BY_DEFAULT_STORAGE_KEY, value, options),
-  false
+  true
 )
 
 export const $reasoningCollapsedByDefault = modeBound(

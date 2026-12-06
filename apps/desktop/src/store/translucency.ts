@@ -135,7 +135,7 @@ export function setAppearance(appearance: Appearance): void {
  * The resolved state for the painted appearance — the shape every consumer reads.
  *
  * Where Settings hides the row, the setting resolves to off. The platform
- * defaults (29% tint) would otherwise still resolve there, reach main over IPC
+ * defaults would otherwise still resolve there, reach main over IPC
  * and land in translucency.json, and Electron 44 does fade a Linux window when
  * handed that value. Resolving to off also rewrites a value an earlier build
  * persisted, so a stuck profile heals on its first launch.
