@@ -20,7 +20,8 @@ def test_heavy_unused_extras_are_opted_out_and_the_agent_core_kept():
 
     opted_out = set(opt_in_extras(ROOT))
 
-    assert {"all", "feishu", "dingtalk", "google", "google-meet", "voice", "stt-whisper", "piper", "wake"} <= opted_out
+    # dingtalk, google-meet and wecom stopped being extras in upstream v0.23.6 (dingtalk is a plugin now).
+    assert {"all", "feishu", "google", "voice", "stt-whisper", "piper", "wake"} <= opted_out
     assert not opted_out & {"mcp", "acp", "computer-use", "web", "doc-extract", "vision", "audio-io", "ddgs"}
 
 

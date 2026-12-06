@@ -16,7 +16,7 @@ def grad(id_, a, b, user=False):
 
 
 def svg(name, defs, body, vb='0 0 1024 1024'):
-    with open(os.path.join(OUT, name), 'w') as f:
+    with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
         f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><defs>{defs}</defs>{body}</svg>\n')
 
 

@@ -11,7 +11,7 @@ src, out = sys.argv[1], sys.argv[2]
 
 
 def outline(name):
-    with open(os.path.join(src, f'out-{name}.txt')) as f:
+    with open(os.path.join(src, f'out-{name}.txt'), encoding='utf-8') as f:
         width, d = f.read().split('\n', 1)
     return float(width), d.strip()
 
@@ -35,7 +35,7 @@ THEMES = {
 
 
 def write(name, vb, body):
-    with open(os.path.join(out, name), 'w') as f:
+    with open(os.path.join(out, name), 'w', encoding='utf-8') as f:
         f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}"><defs>{GRAD}</defs>{body}</svg>\n')
 
 

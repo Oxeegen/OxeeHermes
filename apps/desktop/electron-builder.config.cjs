@@ -51,7 +51,12 @@ function mustStoreMsix(value) {
 // The out-of-store MSIX publisher (ATS cert subject) — single source, shared
 // with the .appinstaller generator so the manifest and the App Installer can
 // never drift (see scripts/msix-shared.mjs).
-const { OUT_OF_STORE_PUBLISHER, channelBuildRequest, stageChannelManifest } = require('../../scripts/msix-shared.mjs')
+const {
+  OUT_OF_STORE_PUBLISHER,
+  channelBuildRequest,
+  sideloadAutoUpdateFeed,
+  stageChannelManifest
+} = require('../../scripts/msix-shared.mjs')
 const { macIconResource } = require('./scripts/mac-icon.cjs')
 const channelRequest = channelBuildRequest()
 
@@ -66,8 +71,18 @@ if (!/^\d+\.\d+\.\d+$/.test(electronVersion)) {
   throw new Error(`invalid electron version ${electronVersion} in package.json`)
 }
 
-const macFeed = channelRequest ? null : feedContract.darwinFeed(channel === 'canary' || channel === 'light-canary' ? 'canary' : 'stable', light)
+const feedChannel = channel === 'canary' || channel === 'light-canary' ? 'canary' : 'stable'
+const macFeed = channelRequest ? null : feedContract.darwinFeed(feedChannel, light)
 const publicUrl = feedContract.feedBaseUrl(process.env.CLOUDFLARE_R2_PUBLIC_URL)
+const linuxFeed = channelRequest || light ? null : feedContract.linuxFeed(feedChannel, 'x64')
+const autoUpdateFeed = sideloadAutoUpdateFeed({
+  tag: process.env.HERMES_PAYLOAD_TAG,
+  store,
+  light,
+  channelRequest,
+  publicUrl,
+  variant: process.env.HERMES_DESKTOP_VARIANT || ''
+})
 
 /** @satisfies {Configuration} */
 module.exports = {
@@ -128,7 +143,10 @@ module.exports = {
   // rewritten file (#105629). afterPack keeps the signing/payload work.
   afterExtract: 'scripts/after-extract.mjs',
   afterPack: 'scripts/after-pack.mjs',
-  ...(process.platform === 'darwin' ? { afterSign: 'scripts/notarize.mjs' } : {}),
+  // dmg-builder's dmg.sign omits --timestamp and pre-dates stapling; artifactBuildCompleted signs, notarizes, staples, and refreshes blockmap/feed bytes before artifactCreated fires.
+  ...(process.platform === 'darwin'
+    ? { afterSign: 'scripts/notarize.mjs', artifactBuildCompleted: 'scripts/notarize-dmg.mjs' }
+    : {}),
   extraResources: [
     {
       from: 'build/install-stamp.json',
@@ -253,7 +271,8 @@ module.exports = {
       { from: 'scripts/update-relaunch-waiter.ps1', to: 'update-relaunch-waiter.ps1' },
       { from: 'scripts/oxeegen-delta-swap.ps1', to: 'oxeegen-delta-swap.ps1' },
       // The .msi writes the administrator's region and key with it (scripts/oxeegen-msi-project.mjs).
-      { from: 'scripts/oxeegen-machine-config.ps1', to: 'oxeegen-machine-config.ps1' }
+      { from: 'scripts/oxeegen-machine-config.ps1', to: 'oxeegen-machine-config.ps1' },
+      ...(autoUpdateFeed ? [{ from: 'build/Update.appinstaller', to: 'Update.appinstaller' }] : [])
     ],
     ...windowsSigning()
   },
@@ -334,7 +353,20 @@ module.exports = {
     synopsis: light
       ? 'Remote-only desktop client for Oxee Hermes.'
       : 'Native desktop for Oxee Hermes.',
-    target: ['AppImage']
+    target: ['AppImage'],
+    // The packaged AppImage updater reads the app-update.yml generated from this.
+    // Cloudflare R2 rejects multipart Range requests with HTTP 400, which otherwise
+    // forces electron-updater to fall back from ~10–25 MiB deltas to full 1.8+ GiB downloads.
+    publish: publicUrl && channel && linuxFeed
+      ? [
+          {
+            provider: 'generic',
+            url: `${publicUrl}/${linuxFeed.directory}/`,
+            channel: linuxFeed.channel,
+            useMultipleRangeRequest: false
+          }
+        ]
+      : null
   }
 }
 

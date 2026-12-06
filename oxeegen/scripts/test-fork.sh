@@ -68,6 +68,13 @@ DESKTOP_TESTS=(
   src/plugins/hermes-bots/group-transcript-speaker.test.ts
   src/plugins/hermes-bots/i18n-fr.test.ts
   src/app/right-sidebar/terminal/use-terminal-session.test.tsx
+  # Adjusted in the v0.23.6 merge.
+  scripts/native-quad.test.mjs
+  src/app/contrib/hooks/use-first-run-onboarding.test.tsx
+  src/components/shared-metrics/consent-strip.test.tsx
+  src/components/chat/wing.test.tsx
+  src/lib/boot-failure.test.ts
+  electron/main-window-lifecycle.test.ts
   src/app/session/hooks/use-message-stream/gateway-event/server-requests.test.ts
   src/oxeegen/update-errors.test.tsx
 )

@@ -9,6 +9,7 @@ import { CROSS_GATEWAY_GROUP_LOCALES } from './cross-gateway-locales'
 import { GROUP_SURFACE_FR } from './group-surface-fr'
 import { type BotsMessages } from './i18n-messages'
 import { uiFr } from './i18n-ui'
+import { TEAMMATE_WAIT_FR } from './teammate-wait-fr'
 
 // Upstream translates part of the group surface to French (group-surface-fr.ts, held to its
 // wording tests); this bundle translates the rest of Bot Mode. Each section ends with upstream's
@@ -17,6 +18,7 @@ export const fr: BotsMessages = {
   canonical: CANONICAL_GROUP_LOCALES.fr,
   crossGateway: CROSS_GATEWAY_GROUP_LOCALES.fr,
   ui: uiFr,
+  waiting: TEAMMATE_WAIT_FR,
   editor: {
     fullConfigHint:
       'La configuration complète nécessite une passerelle plus récente (redémarrez-la après la mise à jour d’Oxee Hermes).',
@@ -146,11 +148,6 @@ export const fr: BotsMessages = {
     ...GROUP_SURFACE_FR.group
   },
   tools: {
-    installHint: name => `Installer « ${name} » et l’ajouter à la liste ci-dessus`,
-    installed: name => `Skill « ${name} » installé`,
-    installFailed: name => `L’installation de « ${name} » a échoué`,
-    searchHint: 'Recherche dans la communauté et les sources connues : environ 10 s…',
-    resizeHint: 'Faites glisser le coin pour redimensionner.',
     addServerFailed: 'Impossible d’ajouter le serveur',
     noTarget: 'Aucun profil cible',
     setKeyFailed: key => `Impossible d’enregistrer ${key}`,
@@ -166,9 +163,7 @@ export const fr: BotsMessages = {
     setupFailed: 'La configuration a échoué',
     signIn: 'Se connecter…',
     setUp: 'Configurer…',
-    skillsHub: 'Skills Hub d’Oxee Hermes',
     filterSkills: 'Filtrer les skills…',
-    searchHub: 'Rechercher dans le hub (communauté et sources connues)…',
     noMcpServers: 'Aucun serveur MCP configuré ni dans le catalogue.'
   },
   screen: {
