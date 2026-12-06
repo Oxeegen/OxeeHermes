@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Runs elevated on a clean Windows machine (CI runner):
-    1. installs the .msi silently with the Oxeegen region and key and the Brave and Firecrawl keys
+    1. installs the .msi silently with the Oxeegen region and key and the Brave and Firecrawl keys, and two gateways
        (fake values), as a GPO transform or an msiexec command line passes them;
     2. checks the app in Program Files, one Apps & features entry, the machine file
        (%ProgramData%\Oxee Hermes\oxeegen.env) holding every key, that only SYSTEM and
@@ -36,6 +36,8 @@ $keys = @{
   FIRECRAWL_API_KEY    = 'fc-ci-firecrawl-6b2d9e4c3a'
 }
 $newBrave = 'BSA-ci-brave-NEW-1c7f3a9d'
+$gatewayToken = 'gw-ci-token-5e8b1d7a4c'
+$gateways = "Support client|https://support.example.com|$gatewayToken;Compta|https://compta.example.com"
 
 function Check([string]$name, [bool]$ok, [string]$detail = '') {
   if ($ok) { Write-Host "PASS  $name" } else { Write-Host "FAIL  $name $detail"; $failures.Add("$name $detail") }
@@ -68,7 +70,7 @@ Check 'running elevated' $admin
 Check 'no machine file before the test' (-not (Test-Path $cfg))
 
 # 1. Install with every property.
-$properties = @('OXEEGEN_REGION=eu') + ($keys.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
+$properties = @('OXEEGEN_REGION=eu') + ($keys.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) + "HERMES_GATEWAYS=`"$gateways`""
 $installLog = Msiexec 'install' (@('/i', "`"$Msi`"") + $properties)
 Check 'app installed in Program Files' (Test-Path (Join-Path $app 'Oxee Hermes.exe'))
 $entry = @(Entries)
@@ -77,6 +79,8 @@ Check "entry version $Version" ($entry.Count -eq 1 -and "$($entry[0].DisplayVers
 Check 'machine file written' (Test-Path $cfg)
 Check 'region eu' ((Line 'OXEEGEN_REGION') -eq 'eu')
 foreach ($name in $keys.Keys) { Check "$name written" ((Line $name) -eq $keys[$name]) }
+Check 'gateway 1 written' ((Line 'HERMES_GATEWAY_1') -eq ($gateways -split ';')[0])
+Check 'gateway 2 written (sign-in)' ((Line 'HERMES_GATEWAY_2') -eq ($gateways -split ';')[1])
 
 $writers = (Get-Acl $cfg).Access | Where-Object {
   $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -notin @('S-1-5-18', 'S-1-5-32-544') -and
@@ -89,6 +93,7 @@ $redeployLog = Msiexec 'redeploy-brave' @('/i', "`"$Msi`"", "BRAVE_SEARCH_API_KE
 Check 'redeploy replaces the Brave key' ((Line 'BRAVE_SEARCH_API_KEY') -eq $newBrave)
 Check 'redeploy keeps the Oxeegen key' ((Line 'OXEEGEN_API_KEY') -eq $keys.OXEEGEN_API_KEY)
 Check 'redeploy keeps the Firecrawl key' ((Line 'FIRECRAWL_API_KEY') -eq $keys.FIRECRAWL_API_KEY)
+Check 'redeploy keeps the gateways' ((Line 'HERMES_GATEWAY_1') -eq ($gateways -split ';')[0])
 Check 'redeploy keeps the region' ((Line 'OXEEGEN_REGION') -eq 'eu')
 
 # 3. Uninstall.
@@ -98,7 +103,7 @@ Check 'uninstall removes the Apps & features entry' (@(Entries).Count -eq 0)
 Check 'uninstall keeps the machine file' (Test-Path $cfg)
 
 foreach ($log in @($installLog, $redeployLog, $uninstallLog)) {
-  foreach ($value in @($keys.Values) + $newBrave) {
+  foreach ($value in @($keys.Values) + $newBrave + $gatewayToken) {
     if (Select-String -Path $log -SimpleMatch $value -Quiet) { Check "no key in $(Split-Path $log -Leaf)" $false; break }
   }
 }

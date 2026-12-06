@@ -3,7 +3,8 @@
 Guide pour les administrateurs : installation silencieuse dans Program Files, pour tous les
 utilisateurs de l'ordinateur, par GPO, Intune, SCCM ou à la main. La région et la clé API Oxeegen
 peuvent être fournies à l'installation : les utilisateurs n'ont alors rien à saisir. Les clés de
-recherche web Brave et Firecrawl peuvent l'être aussi, en option.
+recherche web Brave et Firecrawl, et les gateways distantes (les bots), peuvent l'être aussi, en
+option.
 
 Validé le 17/11/2026 avec `OxeeHermesBundled-0.8.6-x64.msi` (Windows 11, Windows Sandbox).
 
@@ -43,6 +44,7 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 | `OXEEGEN_API_KEY` | La clé Oxeegen de cette région | aucune | Clé API pour tous les utilisateurs de l'ordinateur |
 | `BRAVE_SEARCH_API_KEY` | Une clé Brave Search | aucune | Optionnel : recherche web par Brave pour tous les utilisateurs |
 | `FIRECRAWL_API_KEY` | Une clé Firecrawl | aucune | Optionnel : recherche et lecture de pages web par Firecrawl pour tous les utilisateurs |
+| `HERMES_GATEWAYS` | `"Nom\|URL\|jeton;Nom\|URL\|jeton"`, ou `none` | aucune | Optionnel, après la 0.8.6 : agents Hermes distants, présents dans les bots de chaque utilisateur dès le premier lancement |
 
 - **Sans aucune de ces clés**, l'installeur n'écrit pas de configuration machine. Chaque utilisateur
   saisit alors sa région et sa clé au premier lancement.
@@ -56,6 +58,40 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 - **Avec une clé Oxeegen, une région autre que `eu` ou `us`** fait échouer l'installation
   (code 1603) : rien n'est installé.
 - Les noms de propriétés s'écrivent en majuscules.
+
+### Gateways distantes (bots)
+
+Dans une invite de commandes, Intune ou SCCM :
+
+```bat
+msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... HERMES_GATEWAYS="Support client|https://support.client.com|jeton1;Compta|https://compta.client.com|jeton2"
+```
+
+Dans PowerShell, qui déforme les guillemets d'une telle propriété, passez par une seule chaîne :
+
+```powershell
+Start-Process msiexec.exe -Wait -ArgumentList '/i "C:\chemin\fichier.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... HERMES_GATEWAYS="Support client|https://support.client.com|jeton1"'
+```
+
+- **Avec un jeton** (le jeton de session du Hermes distant), le bot est connecté sans rien saisir.
+  **Sans jeton** (`Nom|URL`), le bot est présent, et chaque utilisateur se connecte avec son compte :
+  Paramètres › Gateway › Connexions enregistrées, crayon de la connexion.
+- **Le jeton doit être fixe côté serveur** : définissez `HERMES_DASHBOARD_SESSION_TOKEN` dans
+  l'environnement du Hermes distant. Sans elle, il en crée un nouveau à chaque démarrage et les bots
+  perdraient leur accès.
+- Chaque profil du Hermes distant donne un bot. L'URL doit être joignable depuis les postes.
+- **Ces connexions sont verrouillées** : mention « Définie par votre administrateur », ni suppression
+  ni modification. L'utilisateur peut en ajouter d'autres, qui restent à lui.
+- `HERMES_GATEWAYS` remplace toute la liste ; `none` la vide ; absente, la liste est conservée.
+- Une gateway que l'utilisateur avait déjà (même URL) est reprise sous le même identifiant, et lui
+  est rendue telle quelle si vous la retirez.
+- Une entrée mal formée fait échouer l'installation (code 1603). `;`, `|` et `"` sont interdits dans
+  les noms, les URL et les jetons.
+- Connexions SSH et en-têtes de proxy (Cloudflare Access) : non prises en charge ici.
+
+> **Un jeton donne l'accès complet à l'agent distant**, et tous les utilisateurs du poste peuvent le
+> lire (§ 6). Utilisez HTTPS, un Hermes dédié au client, et le mode sans jeton si les personnes ne
+> doivent pas partager le même accès.
 
 ## 3. Installer
 
@@ -107,6 +143,12 @@ région et la clé, deux options :
    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
    ```
 
+   Et `-Gateway` pour les bots (chaque jeton est demandé masqué ; vide = connexion par l'utilisateur) :
+
+   ```powershell
+   .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-X.Y.Z-x64.msi -Region eu -Out .\client-a.mst -Gateway 'Support client|https://support.client.com', 'Compta|https://compta.client.com'
+   ```
+
    - **Chaque clé est demandée masquée**, pour rester hors de l'historique. Collez-la par clic droit :
      Ctrl+V peut l'altérer dans une saisie masquée.
    - **Le script affiche la région et le début de chaque clé** lus à travers la transformation, pour
@@ -142,6 +184,9 @@ OXEEGEN_API_KEY=sk-...
 # Optionnel : recherche web
 BRAVE_SEARCH_API_KEY=...
 FIRECRAWL_API_KEY=fc-...
+# Optionnel : bots, un par ligne numérotée (jeton facultatif)
+HERMES_GATEWAY_1=Support client|https://support.client.com|jeton1
+HERMES_GATEWAY_2=Compta|https://compta.client.com
 ```
 
 - `OXEEGEN_REGION` : `eu` ou `us`, obligatoire.
@@ -180,7 +225,7 @@ Droits posés par l'installeur sur le dossier `C:\ProgramData\Oxee Hermes` (et h
 
 ## 6. Sécurité de la clé
 
-- Ce qui suit vaut aussi pour les clés Brave et Firecrawl.
+- Ce qui suit vaut aussi pour les clés Brave et Firecrawl et pour les jetons des gateways.
 - **Journaux d'installation** : la clé est masquée (`OXEEGEN_API_KEY = **********`), même dans un
   journal détaillé `/l*v`. C'est vérifié sur les journaux d'installation, de mise à jour, de
   redéploiement et de désinstallation.
@@ -201,6 +246,7 @@ Droits posés par l'installeur sur le dossier `C:\ProgramData\Oxee Hermes` (et h
 | Nouvelle version et nouvelle clé ou région | `msiexec /i OxeeHermesBundled-<nouvelle>-x64.msi /qn OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Région et clé remplacées, vos autres lignes conservées |
 | Même version, nouvelle clé ou région | `msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn REINSTALL=ALL REINSTALLMODE=vomus OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Région et clé remplacées |
 | Ajouter ou changer une clé de recherche web | Une des deux commandes ci-dessus, avec seulement `BRAVE_SEARCH_API_KEY=...` ou `FIRECRAWL_API_KEY=...` | Cette clé remplacée ; région, clé Oxeegen et autres lignes conservées |
+| Ajouter, changer ou retirer des bots | Une des commandes ci-dessus, avec seulement `HERMES_GATEWAYS="..."` (la liste complète, ou `none`) | Liste remplacée, autres lignes conservées |
 | Changer la clé sans réinstaller | Modifier `C:\ProgramData\Oxee Hermes\oxeegen.env` en administrateur | Appliqué au prochain lancement |
 
 - Une nouvelle version remplace l'ancienne : une seule entrée reste dans « Applications installées ».

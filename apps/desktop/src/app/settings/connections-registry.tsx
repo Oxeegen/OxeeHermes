@@ -22,6 +22,7 @@ import {
 import { triggerHaptic } from '@/lib/haptics'
 import { Cloud, Globe, Loader2, Monitor, Pencil, Plus, RefreshCw, SearchIcon, Terminal, Trash2 } from '@/lib/icons'
 import { OXEEGEN_HERMES_CLOUD } from '@/oxeegen/settings-policy'
+import { useOxeegenStrings } from '@/oxeegen/strings'
 import { $activeConnectionId, setConnectionsRegistry } from '@/store/connections'
 import { refreshFleetRoster } from '@/store/fleet-roster'
 import { notify, notifyError } from '@/store/notifications'
@@ -244,6 +245,7 @@ export function ConnectionsRegistrySection() {
   const activeConnectionId = useStore($activeConnectionId)
   const [registry, setRegistry] = useState<DesktopConnectionsRegistry | null>(null)
   const [loading, setLoading] = useState(true)
+  const oxeegen = useOxeegenStrings()
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState<null | string>(null)
@@ -672,26 +674,27 @@ export function ConnectionsRegistrySection() {
                       {s.makePrimary}
                     </Button>
                   )}
-                  {conn.kind !== 'local' && (
-                    <>
-                      <Button
-                        aria-label={s.editConnection}
-                        onClick={() => openEditor(editorFromConnection(conn), conn)}
-                        size="icon-sm"
-                        variant="ghost"
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        aria-label={s.removeConnection}
-                        disabled={busy}
-                        onClick={() => setRemoveTarget(conn)}
-                        size="icon-sm"
-                        variant="ghost"
-                      >
-                        {busy ? <Loader2 className="animate-spin" /> : <Trash2 />}
-                      </Button>
-                    </>
+                  {/* An administrator's gateway keeps Edit only where it is the way to sign in. */}
+                  {conn.kind !== 'local' && (!conn.adminManaged || conn.authMode === 'oauth') && (
+                    <Button
+                      aria-label={s.editConnection}
+                      onClick={() => openEditor(editorFromConnection(conn), conn)}
+                      size="icon-sm"
+                      variant="ghost"
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  )}
+                  {conn.kind !== 'local' && !conn.adminManaged && (
+                    <Button
+                      aria-label={s.removeConnection}
+                      disabled={busy}
+                      onClick={() => setRemoveTarget(conn)}
+                      size="icon-sm"
+                      variant="ghost"
+                    >
+                      {busy ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                    </Button>
                   )}
                 </div>
               }
@@ -706,6 +709,7 @@ export function ConnectionsRegistrySection() {
                   {isCurrent && <Pill tone="primary">{s.currentPill}</Pill>}
                   {isPrimary && <Pill>{s.primaryPill}</Pill>}
                   {conn.kind === 'local' && <Pill>{s.managedPill}</Pill>}
+                  {conn.adminManaged && <Pill>{oxeegen.gatewayManaged}</Pill>}
                 </span>
               }
             />

@@ -449,6 +449,7 @@ import {
 } from './oauth-rest-request'
 import { requestWithSessionCookieRecovery, type SessionCookieOwner } from './oauth-session-recovery'
 import { wireOauthSessionResponse } from './oauth-session-response'
+import { createAdminGateways, machineConfigFile } from './oxeegen-gateways'
 import { applyOxeegenManagedScope } from './oxeegen-managed'
 import { listWindowsProcesses, reapPackageRootedProcesses } from './package-process-reap'
 import {
@@ -2017,6 +2018,17 @@ const gatewayConnectionsStore = createDesktopGatewayConnectionsStore({
   userData: app.getPath('userData'),
   readV1Config: () => readDesktopConnectionConfig(),
   decrypt: secret => decryptDesktopSecret(secret),
+  log: message => rememberLog(message)
+})
+
+// Oxeegen: the remote gateways (bots) an administrator set for this computer.
+const adminGateways = createAdminGateways({
+  machineFile: machineConfigFile(app.isPackaged, SOURCE_REPO_ROOT),
+  userData: app.getPath('userData'),
+  // Strict: an unreadable list must not be rewritten from an empty one.
+  read: () => gatewayConnectionsStore.readStrict(),
+  write: registry => writeDesktopConnectionsRegistry(registry),
+  writeSecretFile: (file, text) => writeSecretFileAtomic(file, text),
   log: message => rememberLog(message)
 })
 
@@ -8317,6 +8329,7 @@ function sanitizeRegistryConnection(entry) {
     ...rest,
     tokenSet: Boolean(decrypted),
     tokenPreview: tokenPreview(decrypted),
+    ...(adminGateways.isManaged(entry.id) ? { adminManaged: true } : {}),
     ...(knownInstallId ? { installId: knownInstallId } : {}),
     // Header VALUES are secrets (Cloudflare Access client secrets etc.) and
     // never cross the IPC boundary — the renderer only needs the names to
@@ -8392,6 +8405,8 @@ async function saveRegistryConnection(input: any = {}) {
   if (entry.kind === 'remote' && entry.authMode !== 'oauth' && !decryptDesktopSecret(entry.token)) {
     throw new Error('Remote gateway session token is required.')
   }
+
+  adminGateways.assertSave(existing, entry)
 
   if (existing && connectionDialFieldsChanged(existing, entry)) {
     managedConnectionUpdateGate.assertCanMutate(entry.id)
@@ -14162,6 +14177,7 @@ ipcMain.handle('hermes:connections:save', async (_event, payload) => {
 })
 ipcMain.handle('hermes:connections:remove', async (_event, id) => {
   const key = String(id || '')
+  adminGateways.assertRemove(key)
   managedConnectionUpdateGate.assertCanMutate(key)
   // Every jar it rode, primary or not (#98242); its native sign-in goes with the write (signedInIdsGone).
   await clearRemovedOauthJars(key, readDesktopConnectionsRegistry())
@@ -17365,6 +17381,7 @@ app.whenReady().then(async () => {
   // Settings → Gateway. Must run before createWindow() and the first
   // connection resolution.
   migrateLegacyEncryptedSecretsOnce()
+  adminGateways.sync()
   // After the store's one-time import: drop a stale route to a removed gateway.
   forgetDesktopGlobalRouteIfRemoved()
 

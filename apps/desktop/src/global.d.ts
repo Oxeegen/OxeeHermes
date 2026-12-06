@@ -1374,6 +1374,8 @@ export interface DesktopRegistryConnection {
   remoteProfile?: string
   tokenSet: boolean
   tokenPreview: null | string
+  // Oxeegen: set by the computer's administrator; the user can neither change nor remove it.
+  adminManaged?: boolean
   // Names of the stored extra gateway headers (Cloudflare Access etc.);
   // header VALUES are secrets and never cross the IPC boundary. Optional so
   // fixtures/older payloads without the field remain valid.

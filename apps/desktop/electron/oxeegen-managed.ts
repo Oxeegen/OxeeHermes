@@ -38,6 +38,7 @@ export function oxeegenManagedDir(roots: ReadonlyArray<null | string | undefined
  *   OXEEGEN_EU_API_KEY=sk-...      (or OXEEGEN_API_KEY=sk-..., the key of that region)
  *   BRAVE_SEARCH_API_KEY=...       (optional: web search keys for every user)
  *   FIRECRAWL_API_KEY=fc-...
+ *   HERMES_GATEWAY_1=Name|https://gateway|token   (optional: remote gateways, see oxeegen-gateways.ts)
  */
 export const MACHINE_CONFIG_FILE = 'oxeegen.env'
 
@@ -72,7 +73,7 @@ export interface MachineConnection {
   region: string
 }
 
-function parseEnv(text: string): Map<string, string> {
+export function parseEnv(text: string): Map<string, string> {
   const values = new Map<string, string>()
 
   for (const raw of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {

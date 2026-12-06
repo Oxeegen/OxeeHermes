@@ -565,3 +565,27 @@ describe('dedupe helpers', () => {
     expect(sameBackendPeerLabel(legacy, connections)).toBeNull()
   })
 })
+
+describe('a gateway set by the administrator', () => {
+  const managed = (authMode: 'oauth' | 'token') => ({
+    ...registry,
+    connections: [registry.connections[0], { ...registry.connections[1], adminManaged: true, authMode }]
+  })
+
+  it('says so and offers neither edit nor removal', async () => {
+    list.mockResolvedValue(managed('token'))
+    render(<ConnectionsRegistrySection />)
+
+    expect(await screen.findByText('Set by your administrator')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+  })
+
+  it('keeps the editor when the user has to sign in', async () => {
+    list.mockResolvedValue(managed('oauth'))
+    render(<ConnectionsRegistrySection />)
+
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+  })
+})
