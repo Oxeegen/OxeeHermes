@@ -100,8 +100,9 @@ export default async ({ page, shot, settle, home }) => {
   await test('settings show the Oxeegen sections and hide the provider ones', async () => {
     await openSettings()
     const nav = await page.evaluate(() => document.body.innerText)
-    for (const s of ['Oxeegen', 'Voice', 'Passwords & Logins', 'Plugins', 'About']) expect(nav.includes(s), `missing ${s}`)
-    for (const s of ['Providers', 'Billing', 'Local models', 'Privacy']) expect(!new RegExp(`\\n${s}\\n`).test(nav), `unexpected section ${s}`)
+    // Providers is back since 0.8.6 (without its Accounts sub-view, src/oxeegen/settings-policy.ts).
+    for (const s of ['Oxeegen', 'Voice', 'Providers', 'Passwords & Logins', 'Plugins', 'About']) expect(nav.includes(s), `missing ${s}`)
+    for (const s of ['Billing', 'Local models', 'Privacy']) expect(!new RegExp(`\\n${s}\\n`).test(nav), `unexpected section ${s}`)
     await closeSettings()
   })
 
