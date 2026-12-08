@@ -1,3 +1,4 @@
+// health: allow FILE_LINES -- Oxee Hermes fork hooks only (identity, NSIS updater strategy, administrator gateways); their logic lives in electron/oxeegen-*.ts
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 
 import { createGlobalRemoteSessionRoute, probeRemoteAuthMode } from './global-remote-session-route'
@@ -8330,6 +8331,7 @@ function sanitizeRegistryConnection(entry) {
     tokenSet: Boolean(decrypted),
     tokenPreview: tokenPreview(decrypted),
     ...(adminGateways.isManaged(entry.id) ? { adminManaged: true } : {}),
+    ...(adminGateways.agentFor(entry.id) ? { adminAgent: adminGateways.agentFor(entry.id) } : {}),
     ...(knownInstallId ? { installId: knownInstallId } : {}),
     // Header VALUES are secrets (Cloudflare Access client secrets etc.) and
     // never cross the IPC boundary — the renderer only needs the names to

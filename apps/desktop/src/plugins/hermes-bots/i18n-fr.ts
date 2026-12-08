@@ -106,6 +106,7 @@ export const fr: BotsMessages = {
     deleteTitle: 'Supprimer le bot et son profil ?',
     createFirstHint: 'Ouvrez le panneau Bots et cliquez sur « Nouveau bot ».',
     createFailed: 'Impossible de créer le profil pour l’instant',
+    adminManaged: 'Ce bot est défini par votre administrateur et ne peut pas être supprimé.',
     advanced: 'Avancé',
     advancedHint: 'Avancé : modèle, skills, jeux d’outils, SOUL.md',
     advancedFailed: 'La configuration avancée a échoué',

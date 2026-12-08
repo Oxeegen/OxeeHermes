@@ -1376,6 +1376,8 @@ export interface DesktopRegistryConnection {
   tokenPreview: null | string
   // Oxeegen: set by the computer's administrator; the user can neither change nor remove it.
   adminManaged?: boolean
+  // Oxeegen: the bot the administrator's gateway carries (name, description, avatar data URL).
+  adminAgent?: { description: string; image: null | string; name: string; revision: string }
   // Names of the stored extra gateway headers (Cloudflare Access etc.);
   // header VALUES are secrets and never cross the IPC boundary. Optional so
   // fixtures/older payloads without the field remain valid.

@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Runs elevated on a clean Windows machine (CI runner):
-    1. installs the .msi silently with the Oxeegen region and key and the Brave and Firecrawl keys, and two gateways
+    1. installs the .msi silently with the Oxeegen region and key and the Brave and Firecrawl keys, and two gateways (one with an agent image and description)
        (fake values), as a GPO transform or an msiexec command line passes them;
     2. checks the app in Program Files, one Apps & features entry, the machine file
        (%ProgramData%\Oxee Hermes\oxeegen.env) holding every key, that only SYSTEM and
@@ -37,7 +37,9 @@ $keys = @{
 }
 $newBrave = 'BSA-ci-brave-NEW-1c7f3a9d'
 $gatewayToken = 'gw-ci-token-5e8b1d7a4c'
-$gateways = "Support client|https://support.example.com|$gatewayToken;Compta|https://compta.example.com"
+# A 1x1 PNG as the agent image, as new-oxeegen-mst.ps1 sends it, and a description.
+$gatewayImage = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+$gateways = "Support client|https://support.example.com|$gatewayToken|$gatewayImage|Answers the support questions;Compta|https://compta.example.com"
 
 function Check([string]$name, [bool]$ok, [string]$detail = '') {
   if ($ok) { Write-Host "PASS  $name" } else { Write-Host "FAIL  $name $detail"; $failures.Add("$name $detail") }
@@ -79,7 +81,10 @@ Check "entry version $Version" ($entry.Count -eq 1 -and "$($entry[0].DisplayVers
 Check 'machine file written' (Test-Path $cfg)
 Check 'region eu' ((Line 'OXEEGEN_REGION') -eq 'eu')
 foreach ($name in $keys.Keys) { Check "$name written" ((Line $name) -eq $keys[$name]) }
-Check 'gateway 1 written' ((Line 'HERMES_GATEWAY_1') -eq ($gateways -split ';')[0])
+Check 'gateway 1 written' ((Line 'HERMES_GATEWAY_1') -eq "Support client|https://support.example.com|$gatewayToken")
+Check 'gateway 1 description written' ((Line 'HERMES_GATEWAY_1_DESCRIPTION') -eq 'Answers the support questions')
+Check 'gateway 1 image written' ((Line 'HERMES_GATEWAY_1_IMAGE') -eq 'gateway-1.png' -and
+  [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path (Split-Path $cfg) 'gateway-1.png'))) -eq $gatewayImage)
 Check 'gateway 2 written (sign-in)' ((Line 'HERMES_GATEWAY_2') -eq ($gateways -split ';')[1])
 
 $writers = (Get-Acl $cfg).Access | Where-Object {
@@ -93,7 +98,7 @@ $redeployLog = Msiexec 'redeploy-brave' @('/i', "`"$Msi`"", "BRAVE_SEARCH_API_KE
 Check 'redeploy replaces the Brave key' ((Line 'BRAVE_SEARCH_API_KEY') -eq $newBrave)
 Check 'redeploy keeps the Oxeegen key' ((Line 'OXEEGEN_API_KEY') -eq $keys.OXEEGEN_API_KEY)
 Check 'redeploy keeps the Firecrawl key' ((Line 'FIRECRAWL_API_KEY') -eq $keys.FIRECRAWL_API_KEY)
-Check 'redeploy keeps the gateways' ((Line 'HERMES_GATEWAY_1') -eq ($gateways -split ';')[0])
+Check 'redeploy keeps the gateways' ((Line 'HERMES_GATEWAY_1') -eq "Support client|https://support.example.com|$gatewayToken")
 Check 'redeploy keeps the region' ((Line 'OXEEGEN_REGION') -eq 'eu')
 
 # 3. Uninstall.

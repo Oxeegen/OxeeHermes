@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import { normalizeRemoteBaseUrl } from './connection-config'
@@ -18,7 +19,12 @@ import { MACHINE_CONFIG_FILE, machineConfigDir, parseEnv } from './oxeegen-manag
  * (oxeegen-managed.ts) next to the Oxeegen key. Their agents are the user's bots at first start:
  *
  *   HERMES_GATEWAY_1=Support|https://support.client.com|<session token>
+ *   HERMES_GATEWAY_1_DESCRIPTION=Answers the client's support questions   (optional)
+ *   HERMES_GATEWAY_1_IMAGE=gateway-1.png                     (optional: a file next to the machine file)
  *   HERMES_GATEWAY_2=Compta|https://compta.client.com        (no token: each user signs in)
+ *
+ * The name is the gateway's and its agent's: the Bots plugin (oxeegen-admin-agents.ts) makes sure
+ * the gateway serves a bot of that name, with that description and that image as its avatar.
  *
  * At every start the saved-gateways list is brought in line with the file: added, updated, put back
  * if it was removed, withdrawn when its line goes. `oxeegen-gateways.json` in userData remembers
@@ -26,9 +32,22 @@ import { MACHINE_CONFIG_FILE, machineConfigDir, parseEnv } from './oxeegen-manag
  * gateway the user already had (same URL) is taken over, and given back as it was when withdrawn.
  */
 export interface AdminGateway {
+  description: string
+  /** File name of the agent's image, in the machine file's folder. */
+  image: string
   name: string
   token: string
   url: string
+}
+
+/** The agent an administrator's gateway carries, as the renderer receives it. */
+export interface AdminAgent {
+  description: string
+  /** Data URL, or null for the default avatar. */
+  image: null | string
+  name: string
+  /** Changes when the administrator changes the name, the description or the image. */
+  revision: string
 }
 
 interface AdminGatewayRecord {
@@ -39,11 +58,16 @@ interface AdminGatewayRecord {
 }
 
 const RECORD_FILE = 'oxeegen-gateways.json'
+const IMAGE_TYPES: Record<string, string> = { '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.png': 'image/png' }
+// The gateway's asset store refuses an avatar over 2 MB.
+const IMAGE_MAX_BYTES = 2_000_000
 
 export function parseMachineGateways(text: string, log: (message: string) => void = () => {}): AdminGateway[] {
   const gateways: AdminGateway[] = []
 
-  const lines = [...parseEnv(text)].flatMap(([key, value]) => {
+  const values = parseEnv(text)
+
+  const lines = [...values].flatMap(([key, value]) => {
     const index = /^HERMES_GATEWAY_(\d+)$/.exec(key)?.[1]
 
     return index && value ? [{ index: Number(index), key, value }] : []
@@ -65,10 +89,52 @@ export function parseMachineGateways(text: string, log: (message: string) => voi
       continue
     }
 
-    gateways.push({ name, token: token.join('|'), url })
+    gateways.push({
+      description: values.get(`${key}_DESCRIPTION`) ?? '',
+      image: values.get(`${key}_IMAGE`) ?? '',
+      name,
+      token: token.join('|'),
+      url
+    })
   }
 
   return gateways
+}
+
+/** The agent of an administrator's gateway; an image that cannot be read leaves the default avatar. */
+export function readAdminAgent(
+  gateway: AdminGateway,
+  machineDir: string,
+  log: (message: string) => void = () => {}
+): AdminAgent {
+  let image: null | string = null
+
+  if (gateway.image) {
+    // A bare file name: the image sits next to the machine file, in the folder only administrators write.
+    const file = path.join(machineDir, path.basename(gateway.image))
+    const type = IMAGE_TYPES[path.extname(file).toLowerCase()]
+
+    try {
+      if (!type) {
+        throw new Error('expected a .png or .jpg file')
+      }
+
+      if (statSync(file).size > IMAGE_MAX_BYTES) {
+        throw new Error('larger than 2 MB')
+      }
+
+      image = `data:${type};base64,${readFileSync(file).toString('base64')}`
+    } catch (error) {
+      log(`[oxeegen] the image of the agent "${gateway.name}" is not applied: ${(error as Error).message}`)
+    }
+  }
+
+  const revision = createHash('sha256')
+    .update(JSON.stringify([gateway.name, gateway.description, image]))
+    .digest('hex')
+    .slice(0, 16)
+
+  return { description: gateway.description, image, name: gateway.name, revision }
 }
 
 function urlKey(url: unknown): string {
@@ -149,6 +215,8 @@ export function reconcileAdminGateways(
 }
 
 export interface AdminGateways {
+  /** The agent the administrator's gateway with this id carries. */
+  agentFor: (id: string) => AdminAgent | null
   /** Throws when a save would change an entry the administrator set. */
   assertSave: (before: null | RegistryConnection | undefined, after: RegistryConnection) => void
   assertRemove: (id: string) => void
@@ -166,6 +234,7 @@ export function createAdminGateways(deps: {
 }): AdminGateways {
   const recordFile = path.join(deps.userData, RECORD_FILE)
   let records: AdminGatewayRecord[] = []
+  let agents = new Map<string, AdminAgent>()
   const isManaged = (id: string) => records.some(record => record.id === id)
   const refusal = () => new Error('This gateway is set by your administrator.')
 
@@ -192,20 +261,35 @@ export function createAdminGateways(deps: {
         deps.write(result.registry)
       }
 
-      deps.log(`[oxeegen] gateways set by the administrator: ${records.map(record => record.name).join(', ') || 'none'}`)
+      const machineDir = path.dirname(deps.machineFile)
+      agents = new Map(
+        records.flatMap(record => {
+          const gateway = wanted.find(candidate => candidate.name === record.name)
+
+          return gateway ? [[record.id, readAdminAgent(gateway, machineDir, deps.log)] as const] : []
+        })
+      )
+      deps.log(
+        `[oxeegen] gateways set by the administrator: ${records.map(record => record.name).join(', ') || 'none'}`
+      )
     } catch (error) {
       deps.log(`[oxeegen] the administrator's gateways are not applied: ${(error as Error).message}`)
     }
   }
 
   return {
+    agentFor: id => agents.get(id) ?? null,
     assertRemove: id => {
       if (isManaged(id)) {
         throw refusal()
       }
     },
     assertSave: (before, after) => {
-      if (before && isManaged(before.id) && (before.label !== after.label || connectionDialFieldsChanged(before, after))) {
+      if (
+        before &&
+        isManaged(before.id) &&
+        (before.label !== after.label || connectionDialFieldsChanged(before, after))
+      ) {
         throw refusal()
       }
     },

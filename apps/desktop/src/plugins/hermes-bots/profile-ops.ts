@@ -33,6 +33,8 @@ import {
   ROSTER_KEY,
   saveBotMeta
 } from './data'
+import { botsText } from './i18n'
+import { isAdminAgentBot } from './oxeegen-admin-agents'
 import { aliasMetaFor, botConnectionRoute, botRouteKey, requestForBot } from './routing'
 import { getPluginCtx } from './shared'
 import type { BotMeta, RosterRow } from './types'
@@ -440,12 +442,20 @@ interface CliExecResult {
  * profile dir open — the CLI's rmtree races the live backend and the
  * renderer's socket reconnect respawns it mid-delete, resurrecting the
  * directory (hermes-agent#52279). That is the "can't delete a bot" error. */
-export async function deleteBot(bot: RosterRow) {
-  const route = botConnectionRoute(bot)
-
+function assertDeletable(bot: RosterRow, route: ReturnType<typeof botConnectionRoute>) {
   if (isDefaultBot(bot) || String(route?.targetProfile || '').toLowerCase() === 'default') {
     throw new Error('The default profile cannot be deleted.')
   }
+
+  // Oxee Hermes: it would come back at the next start, and it is the bot of every user of the gateway.
+  if (isAdminAgentBot(bot)) {
+    throw new Error(botsText().bot.adminManaged ?? 'This bot is set by your administrator and cannot be deleted.')
+  }
+}
+
+export async function deleteBot(bot: RosterRow) {
+  const route = botConnectionRoute(bot)
+  assertDeletable(bot, route)
 
   if (typeof host.deleteProfile === 'function') {
     if (route) {

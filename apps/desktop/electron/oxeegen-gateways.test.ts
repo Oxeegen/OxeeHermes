@@ -47,7 +47,10 @@ function computer() {
     return admin
   }
 
-  const remotes = () => store().readStrict().connections.filter(c => c.kind !== 'local')
+  const remotes = () =>
+    store()
+      .readStrict()
+      .connections.filter(c => c.kind !== 'local')
 
   const userSaves = (...entries: RegistryConnection[]) => {
     const s = store()
@@ -68,8 +71,8 @@ describe('gateways set by the administrator', () => {
         line => logs.push(line)
       )
     ).toEqual([
-      { name: 'Comptabilité', token: 'tok-b', url: 'https://b.example' },
-      { name: 'Ten', token: '', url: 'https://ten.example' }
+      { description: '', image: '', name: 'Comptabilité', token: 'tok-b', url: 'https://b.example' },
+      { description: '', image: '', name: 'Ten', token: '', url: 'https://ten.example' }
     ])
     expect(logs).toHaveLength(2)
     expect(logs.join()).not.toContain('tok-secret')
@@ -77,16 +80,27 @@ describe('gateways set by the administrator', () => {
 
   test('first start: the gateways are saved connections, the local one stays primary', () => {
     const pc = computer()
-    const admin = pc.start('HERMES_GATEWAY_1=Support|https://a.example|tok-a\nHERMES_GATEWAY_2=Compta|https://b.example\n')
+    const admin = pc.start(
+      'HERMES_GATEWAY_1=Support|https://a.example|tok-a\nHERMES_GATEWAY_2=Compta|https://b.example\n'
+    )
 
     expect(pc.remotes()).toEqual([
-      { authMode: 'token', id: 'support', kind: 'remote', label: 'Support', token: plain('tok-a'), url: 'https://a.example' },
+      {
+        authMode: 'token',
+        id: 'support',
+        kind: 'remote',
+        label: 'Support',
+        token: plain('tok-a'),
+        url: 'https://a.example'
+      },
       { authMode: 'oauth', id: 'compta', kind: 'remote', label: 'Compta', url: 'https://b.example' }
     ])
     expect(pc.store().readStrict().primary).toBe('local')
     expect(admin.isManaged('support')).toBe(true)
     expect(() => admin.assertRemove('support')).toThrow(/administrator/)
-    expect(() => admin.assertSave(pc.remotes()[0], { ...pc.remotes()[0], url: 'https://evil.example' })).toThrow(/administrator/)
+    expect(() => admin.assertSave(pc.remotes()[0], { ...pc.remotes()[0], url: 'https://evil.example' })).toThrow(
+      /administrator/
+    )
     expect(() => admin.assertSave(pc.remotes()[1], { ...pc.remotes()[1] })).not.toThrow()
     expect(pc.logs.join()).not.toContain('tok-a')
   })
@@ -106,7 +120,14 @@ describe('gateways set by the administrator', () => {
 
   test('a withdrawn line or a deleted file removes the administrator gateways only', () => {
     const pc = computer()
-    pc.userSaves({ authMode: 'token', id: 'mine', kind: 'remote', label: 'Mine', token: plain('t'), url: 'https://mine.example' })
+    pc.userSaves({
+      authMode: 'token',
+      id: 'mine',
+      kind: 'remote',
+      label: 'Mine',
+      token: plain('t'),
+      url: 'https://mine.example'
+    })
     pc.start('HERMES_GATEWAY_1=Support|https://a.example|tok-a\nHERMES_GATEWAY_2=Compta|https://b.example|tok-b\n')
     pc.start('HERMES_GATEWAY_1=Support|https://a.example|tok-a\n')
     expect(pc.remotes().map(c => c.id)).toEqual(['mine', 'support'])
@@ -144,5 +165,36 @@ describe('gateways set by the administrator', () => {
       ['support', 'Support', 'https://mine.example'],
       ['support-2', 'Support 2', 'https://a.example']
     ])
+  })
+
+  test('each gateway carries its agent: the name, the description and the image next to the machine file', () => {
+    const pc = computer()
+    const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
+    fs.writeFileSync(path.join(path.dirname(pc.machineFile), 'gateway-1.png'), png)
+
+    const machine =
+      'HERMES_GATEWAY_1=Support client|https://a.example|tok-a\n' +
+      'HERMES_GATEWAY_1_DESCRIPTION=Répond aux questions | du support\n' +
+      'HERMES_GATEWAY_1_IMAGE=gateway-1.png\n' +
+      'HERMES_GATEWAY_2=Compta|https://b.example\nHERMES_GATEWAY_2_IMAGE=../outside.gif\n'
+
+    const admin = pc.start(machine)
+
+    const support = admin.agentFor('support-client')
+    expect(support).toMatchObject({
+      description: 'Répond aux questions | du support',
+      image: `data:image/png;base64,${png.toString('base64')}`,
+      name: 'Support client'
+    })
+    // Not a .png or .jpg: the default avatar, and the reason in the log.
+    expect(admin.agentFor('compta')).toMatchObject({ description: '', image: null, name: 'Compta' })
+    expect(pc.logs.join()).toContain('"Compta" is not applied')
+    expect(admin.agentFor('mine')).toBeNull()
+
+    // The revision follows the administrator's values only.
+    expect(pc.start().agentFor('support-client')?.revision).toBe(support?.revision)
+    expect(pc.start(machine.replace('du support', 'des clients')).agentFor('support-client')?.revision).not.toBe(
+      support?.revision
+    )
   })
 })

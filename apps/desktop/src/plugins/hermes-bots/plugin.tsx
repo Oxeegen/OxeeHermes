@@ -71,6 +71,7 @@ import { groupWorkspaceOwnerKey } from './group-membership'
 import { annotateOrphanedGroupChatMembers } from './hygiene'
 import { BOTS_LOCALES, botsText } from './i18n'
 import { displayName } from './labels'
+import { ensureAdminAgents } from './oxeegen-admin-agents'
 import { startBotRelay, stopBotRelay } from './relay'
 import { $activityToasts } from './roster-actions'
 import {
@@ -362,6 +363,8 @@ export default {
     const primeOnGatewayOpen = (state: unknown) => {
       if (String(state) === 'open') {
         void primeRoster()
+        // Oxee Hermes: the bots of the administrator's gateways (.msi).
+        void ensureAdminAgents()
       }
     }
 

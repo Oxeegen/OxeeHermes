@@ -186,6 +186,8 @@ export type BotsMessages = {
     removeFromAllGroups: string
     createFirstHint: string
     createFailed: string
+    /** Oxee Hermes: a bot the administrator deployed with the .msi cannot be deleted. */
+    adminManaged?: string
     advanced: string
     advancedHint: string
     advancedFailed: string

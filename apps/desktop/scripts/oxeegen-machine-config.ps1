@@ -14,12 +14,18 @@
     BRAVE_SEARCH_API_KEY=...
     FIRECRAWL_API_KEY=fc-...
     HERMES_GATEWAY_1=Name|https://gateway|token
+    HERMES_GATEWAY_1_DESCRIPTION=What the agent does
+    HERMES_GATEWAY_1_IMAGE=gateway-1.png
 
   Lines the administrator added by hand are kept. An Oxeegen key replaces the region and every
   Oxeegen key line, so a key of another region cannot outlive the new one; a web search key
   replaces its own line. A key not given leaves its line as it is. -Gateways
-  "Name|https://gateway|token;Name|https://gateway" (no token: each user signs in) replaces every
-  gateway line, and "none" removes them; a malformed one fails the install. The folder grants SYSTEM and
+  "Name|https://gateway|token|image|description;Name|https://gateway" replaces every gateway line
+  and image, and "none" removes them; a malformed one fails the install. The name is the gateway's
+  and its agent's (the bot the app creates on it). Token, image and description are optional (no
+  token: each user signs in): the image is a PNG or JPEG in base64, written next to the machine file
+  as gateway-N.png / .jpg (new-oxeegen-mst.ps1 downloads and shrinks it); the description has no
+  double quote, semicolon or vertical bar. The folder grants SYSTEM and
   Administrators full control and Users read only. Prints nothing: the .msi logs what a custom
   action prints, and the key must never reach a log. With an Oxeegen key, a region other than eu / us
   fails the install.
@@ -39,14 +45,28 @@ foreach ($name in @($tools.Keys)) { if (-not $tools[$name]) { $tools.Remove($nam
 if ($ApiKey -and $Region -notin @('eu', 'us')) { [Console]::Error.WriteLine("OXEEGEN_REGION must be eu or us, not '$Region'"); exit 1 }
 $Gateways = $Gateways.Trim()
 $gatewayLines = @()
+$gatewayImages = @{}
 if ($Gateways -and $Gateways -ne 'none') {
+  $n = 0
   foreach ($entry in @($Gateways -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+    $n++
     $fields = @($entry -split '\|' | ForEach-Object { $_.Trim() })
     # The entry is not printed: it may carry a token.
-    if ($fields.Count -notin 2, 3 -or -not $fields[0] -or $fields[1] -notmatch '^https?://[^\s/]+') {
-      [Console]::Error.WriteLine("HERMES_GATEWAYS: entry $($gatewayLines.Count + 1) is not Name|https://gateway|token"); exit 1
+    if ($fields.Count -lt 2 -or $fields.Count -gt 5 -or -not $fields[0] -or $fields[1] -notmatch '^https?://[^\s/]+') {
+      [Console]::Error.WriteLine("HERMES_GATEWAYS: entry $n is not Name|https://gateway|token|image|description"); exit 1
     }
-    $gatewayLines += "HERMES_GATEWAY_$($gatewayLines.Count + 1)=$($fields -join '|')"
+    $line = @($fields[0], $fields[1])
+    if ($fields.Count -gt 2 -and $fields[2]) { $line += $fields[2] }
+    $gatewayLines += "HERMES_GATEWAY_$n=$($line -join '|')"
+    if ($fields.Count -gt 4 -and $fields[4]) { $gatewayLines += "HERMES_GATEWAY_${n}_DESCRIPTION=$($fields[4])" }
+    if ($fields.Count -gt 3 -and $fields[3]) {
+      try { $bytes = [Convert]::FromBase64String($fields[3]) } catch { $bytes = @() }
+      $extension = if ($bytes.Count -gt 8 -and $bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50 -and $bytes[2] -eq 0x4E -and $bytes[3] -eq 0x47) { 'png' }
+                   elseif ($bytes.Count -gt 3 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xD8 -and $bytes[2] -eq 0xFF) { 'jpg' }
+      if (-not $extension) { [Console]::Error.WriteLine("HERMES_GATEWAYS: the image of entry $n is not a PNG or JPEG in base64"); exit 1 }
+      $gatewayImages["gateway-$n.$extension"] = $bytes
+      $gatewayLines += "HERMES_GATEWAY_${n}_IMAGE=gateway-$n.$extension"
+    }
   }
 }
 if (-not $ApiKey -and -not $tools.Count -and -not $Gateways) { exit 0 }
@@ -63,7 +83,7 @@ if (Test-Path $file) {
   if ($LASTEXITCODE) { [Console]::Error.WriteLine("icacls /reset failed ($LASTEXITCODE)"); exit 1 }
 }
 
-$replaced = @($tools.Keys) + $(if ($ApiKey) { @('OXEEGEN_(REGION|API_KEY|[A-Z]+_API_KEY)') } else { @() }) + $(if ($Gateways) { @('HERMES_GATEWAY_\d+') } else { @() })
+$replaced = @($tools.Keys) + $(if ($ApiKey) { @('OXEEGEN_(REGION|API_KEY|[A-Z]+_API_KEY)') } else { @() }) + $(if ($Gateways) { @('HERMES_GATEWAY_\d+(_DESCRIPTION|_IMAGE)?') } else { @() })
 $pattern = '^\s*(export\s+)?(' + ($replaced -join '|') + ')\s*='
 $kept = @()
 if (Test-Path $file) {
@@ -73,6 +93,11 @@ $lines = @($kept)
 if ($ApiKey) { $lines += @("OXEEGEN_REGION=$Region", "OXEEGEN_API_KEY=$ApiKey") }
 foreach ($name in $tools.Keys) { $lines += "$name=$($tools[$name])" }
 $lines += $gatewayLines
+if ($Gateways) {
+  # The images of the gateways this install replaces go with their lines.
+  Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '^gateway-\d+\.(png|jpg)$' } | Remove-Item -Force
+  foreach ($name in $gatewayImages.Keys) { [IO.File]::WriteAllBytes((Join-Path $dir $name), [byte[]]$gatewayImages[$name]) }
+}
 $temp = "$file.tmp"
 [IO.File]::WriteAllLines($temp, [string[]]$lines, (New-Object Text.UTF8Encoding($false)))
 Move-Item -LiteralPath $temp -Destination $file -Force

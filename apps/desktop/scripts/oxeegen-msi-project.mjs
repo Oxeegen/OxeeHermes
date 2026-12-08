@@ -8,11 +8,13 @@
  *
  *   msiexec /i OxeeHermes-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...
  *     [BRAVE_SEARCH_API_KEY=...] [FIRECRAWL_API_KEY=fc-...]
- *     [HERMES_GATEWAYS="Name|https://gateway|token;Name|https://gateway"]
+ *     [HERMES_GATEWAYS="Name|https://gateway|token|image|description;Name|https://gateway"]
  *
  * The web search keys are optional and hidden like the Oxeegen key; each one given replaces its line.
  * HERMES_GATEWAYS (the users' remote bots, electron/oxeegen-gateways.ts) is hidden too, for its tokens;
- * it replaces every gateway line, and "none" removes them.
+ * it replaces every gateway line, and "none" removes them. The name is the gateway's and its bot's; the image
+ * (base64 PNG/JPEG) and description are the bot's. It rides the custom action's command line (32,767 characters),
+ * so new-oxeegen-mst.ps1 shrinks the images and caps the whole value.
  *
  * A deferred custom action (WixQuietExec64, as SYSTEM) runs resources\oxeegen-machine-config.ps1,
  * which writes C:\ProgramData\Oxee Hermes\oxeegen.env. Not the IniFile table: Windows Installer

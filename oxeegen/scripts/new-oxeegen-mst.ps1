@@ -10,13 +10,24 @@
 
     .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst
     .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Gateway 'Support|https://support.client.com', 'Compta|https://compta.client.com'
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
+      Name = 'Support client'; Url = 'https://support.client.com'
+      Image = 'https://www.client.com/logo-support.png'; Description = 'Answers the support questions'
+    }, @{ Name = 'Compta'; Url = 'https://compta.client.com' }
 
   Each key is asked for, masked (right-click to paste: Ctrl+V can corrupt a masked prompt), so it
   stays out of the shell history. -Brave and -Firecrawl add the BRAVE_SEARCH_API_KEY and
   FIRECRAWL_API_KEY properties. -ApiKey, -BraveKey and -FirecrawlKey take them on the command
-  line for scripted runs. -Gateway adds remote gateways (HERMES_GATEWAYS), as 'Name|URL'; each
-  session token is asked for, masked (empty: each user signs in), unless given as 'Name|URL|token'.
+  line for scripted runs. -Gateway adds remote gateways (HERMES_GATEWAYS), one hashtable each:
+    Name         the gateway's name and its agent's: the app creates a bot of that name on it
+    Url          https://...
+    Image        optional: the bot's image (PNG, JPEG, GIF or BMP), an http(s) URL or a file on
+                 this computer (absolute, or relative to the current folder), read now and shrunk
+                 to a square avatar that travels in the transform
+    Description  optional: the bot's description
+    Token        optional: the session token, otherwise asked for, masked (empty: each user signs in)
+  'Name|URL' is short for @{ Name = 'Name'; Url = 'URL' }. The images travel through the custom
+  action's command line: about 30,000 characters in all, a few gateways with an image each.
 
   The transform carries no product or version check: the same .mst applies to the next .msi
   versions. The key is in clear inside the .mst: restrict the share to the client's computers.
@@ -31,9 +42,12 @@ param(
   [string] $BraveKey,
   [switch] $Firecrawl,
   [string] $FirecrawlKey,
-  [string[]] $Gateway
+  [object[]] $Gateway
 )
 $ErrorActionPreference = 'Stop'
+# The installer hands HERMES_GATEWAYS to its custom action on a command line (32,767 characters).
+$GatewaysBudget = 30000
+$ImageBudget = 9000
 
 function Read-Key([string] $value, [string] $label) {
   if (-not $value) {
@@ -48,18 +62,81 @@ function Read-Key([string] $value, [string] $label) {
 $keys = [ordered]@{ OXEEGEN_API_KEY = Read-Key $ApiKey 'Oxeegen API key' }
 if ($Brave -or $BraveKey) { $keys.BRAVE_SEARCH_API_KEY = Read-Key $BraveKey 'Brave Search API key' }
 if ($Firecrawl -or $FirecrawlKey) { $keys.FIRECRAWL_API_KEY = Read-Key $FirecrawlKey 'Firecrawl API key' }
+function Convert-Avatar($source, [int] $edge, [string] $format) {
+  # The centre square, as the app crops an uploaded avatar.
+  $bitmap = New-Object Drawing.Bitmap $edge, $edge
+  $graphics = [Drawing.Graphics]::FromImage($bitmap)
+  try {
+    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    if ($format -ne 'png') { $graphics.Clear([Drawing.Color]::White) }
+    $side = [Math]::Min($source.Width, $source.Height)
+    $from = New-Object Drawing.Rectangle ([int](($source.Width - $side) / 2)), ([int](($source.Height - $side) / 2)), $side, $side
+    $graphics.DrawImage($source, (New-Object Drawing.Rectangle 0, 0, $edge, $edge), $from, [Drawing.GraphicsUnit]::Pixel)
+    $stream = New-Object IO.MemoryStream
+    if ($format -eq 'png') { $bitmap.Save($stream, [Drawing.Imaging.ImageFormat]::Png) }
+    else {
+      $codec = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+      $quality = New-Object Drawing.Imaging.EncoderParameters 1
+      $quality.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality), ([long]$format.Substring(4))
+      $bitmap.Save($stream, $codec, $quality)
+    }
+    [Convert]::ToBase64String($stream.ToArray())
+  } finally { $graphics.Dispose(); $bitmap.Dispose() }
+}
+
+function Get-AgentImage([string] $url, [string] $name) {
+  Add-Type -AssemblyName System.Drawing
+  $downloaded = $url -match '^https?://'
+  if ($downloaded) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $file = Join-Path $env:TEMP ("oxeegen-agent-{0}" -f [guid]::NewGuid())
+  } else {
+    # A file on this computer: absolute, or relative to the current folder.
+    $file = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($url)
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Gateway ${name}: no image at $file (Image is an http(s) URL or a file path)." }
+  }
+  try {
+    if ($downloaded) { Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing }
+    try { $source = [Drawing.Image]::FromFile($file) } catch { throw "Gateway ${name}: $url is not a PNG, JPEG, GIF or BMP image." }
+    try {
+      # A logo stays a transparent PNG; a photo becomes a smaller JPEG, then a smaller square.
+      foreach ($try in @(@(256, 'png'), @(256, 'jpeg85'), @(192, 'jpeg80'), @(128, 'jpeg80'), @(96, 'jpeg75'))) {
+        $data = Convert-Avatar $source $try[0] $try[1]
+        if ($data.Length -le $ImageBudget) {
+          "Image of ${name}: $($try[0])x$($try[0]) $($try[1] -replace '\d', ''), $($data.Length) characters" | Write-Host
+          return $data
+        }
+      }
+    } finally { $source.Dispose() }
+    throw "Gateway ${name}: the image stays too large even shrunk; use a simpler one."
+  } finally { if ($downloaded) { Remove-Item $file -ErrorAction SilentlyContinue } }
+}
+
 if ($Gateway) {
   $entries = foreach ($spec in $Gateway) {
-    $fields = @($spec -split '\|' | ForEach-Object { $_.Trim() })
-    if ($fields.Count -notin 2, 3 -or -not $fields[0] -or $fields[1] -notmatch '^https?://[^\s/]+') { throw "-Gateway expects 'Name|https://gateway' entries." }
-    if ($fields.Count -eq 2) {
-      $secure = Read-Host "Session token of $($fields[0]) (right-click to paste; empty: each user signs in)" -AsSecureString
-      $fields += [Net.NetworkCredential]::new('', $secure).Password.Trim()
+    if ($spec -is [string]) {
+      $parts = @($spec -split '\|' | ForEach-Object { $_.Trim() })
+      if ($parts.Count -ne 2) { throw "-Gateway expects @{ Name = ...; Url = ... } or 'Name|https://gateway'." }
+      $spec = @{ Name = $parts[0]; Url = $parts[1] }
     }
-    if (($fields -join '') -match '[";]' -or $fields[2] -match '[\s|]') { throw "Gateway $($fields[0]): no double quote or semicolon, and no space in the token." }
-    if ($fields[2]) { $fields -join '|' } else { $fields[0..1] -join '|' }
+    if ($spec -isnot [hashtable]) { throw "-Gateway expects @{ Name = ...; Url = ... } or 'Name|https://gateway'." }
+    $name = "$($spec.Name)".Trim(); $url = "$($spec.Url)".Trim(); $description = "$($spec.Description)".Trim()
+    if (-not $name -or $url -notmatch '^https?://[^\s/]+') { throw "-Gateway: each gateway needs a Name and an http(s) Url." }
+    if (($name + $url + $description) -match '["|;\r\n]') { throw "Gateway ${name}: no double quote, vertical bar, semicolon or line break in Name, Url or Description." }
+    if ($spec.ContainsKey('Token')) { $token = "$($spec.Token)".Trim() }
+    else {
+      $secure = Read-Host "Session token of $name (right-click to paste; empty: each user signs in)" -AsSecureString
+      $token = [Net.NetworkCredential]::new('', $secure).Password.Trim()
+    }
+    if ($token -match '[\s"|;]') { throw "Gateway ${name}: the token holds a space, a double quote, a vertical bar or a semicolon." }
+    $image = if ($spec.Image) { Get-AgentImage "$($spec.Image)".Trim() $name } else { '' }
+    (@($name, $url, $token, $image, $description) -join '|').TrimEnd('|')
   }
   $keys.HERMES_GATEWAYS = @($entries) -join ';'
+  if ($keys.HERMES_GATEWAYS.Length -gt $GatewaysBudget) {
+    throw "The gateways take $($keys.HERMES_GATEWAYS.Length) characters, over ${GatewaysBudget}: fewer images, or simpler ones."
+  }
 }
 $ApiKey = $null; $BraveKey = $null; $FirecrawlKey = $null
 
@@ -116,9 +193,10 @@ while ($r = & $call $view 'Fetch' @()) {
   $value = $r.GetType().InvokeMember('StringData', 'GetProperty', $null, $r, @(2))
   if ($name -eq 'HERMES_GATEWAYS') {
     $value = @($value -split ';' | ForEach-Object {
-      $f = $_ -split '\|'
-      if ($f.Count -gt 2) { '{0}|{1}|{2}... ({3} characters)' -f $f[0], $f[1], $f[2].Substring(0, [Math]::Min(4, $f[2].Length)), $f[2].Length }
-      else { '{0}|{1} (sign-in)' -f $f[0], $f[1] }
+      $f = @($_ -split '\|') + @('', '', '')
+      $token = if ($f[2]) { 'token {0}... ({1} characters)' -f $f[2].Substring(0, [Math]::Min(4, $f[2].Length)), $f[2].Length } else { 'sign-in' }
+      $image = if ($f[3]) { 'image' } else { 'default avatar' }
+      '{0}|{1} ({2}, {3}{4})' -f $f[0], $f[1], $token, $image, $(if ($f[4]) { ", description: $($f[4])" } else { '' })
     }) -join '; '
   } elseif ($name -ne 'OXEEGEN_REGION') { $value = '{0}... ({1} characters)' -f $value.Substring(0, [Math]::Min(4, $value.Length)), $value.Length }
   "$name = $value"

@@ -44,7 +44,7 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 | `OXEEGEN_API_KEY` | La clé Oxeegen de cette région | aucune | Clé API pour tous les utilisateurs de l'ordinateur |
 | `BRAVE_SEARCH_API_KEY` | Une clé Brave Search | aucune | Optionnel : recherche web par Brave pour tous les utilisateurs |
 | `FIRECRAWL_API_KEY` | Une clé Firecrawl | aucune | Optionnel : recherche et lecture de pages web par Firecrawl pour tous les utilisateurs |
-| `HERMES_GATEWAYS` | `"Nom\|URL\|jeton;Nom\|URL\|jeton"`, ou `none` | aucune | Optionnel, après la 0.8.6 : agents Hermes distants, présents dans les bots de chaque utilisateur dès le premier lancement |
+| `HERMES_GATEWAYS` | `"Nom\|URL\|jeton\|image\|description;…"`, ou `none` | aucune | Optionnel, après la 0.8.6 : Hermes distants, chacun avec son bot (nom, image, description), présents chez chaque utilisateur dès le premier lancement |
 
 - **Sans aucune de ces clés**, l'installeur n'écrit pas de configuration machine. Chaque utilisateur
   saisit alors sa région et sa clé au premier lancement.
@@ -73,13 +73,25 @@ Dans PowerShell, qui déforme les guillemets d'une telle propriété, passez par
 Start-Process msiexec.exe -Wait -ArgumentList '/i "C:\chemin\fichier.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... HERMES_GATEWAYS="Support client|https://support.client.com|jeton1"'
 ```
 
+- **Chaque entrée : `Nom|URL|jeton|image|description`**, seuls le nom et l'URL sont obligatoires
+  (`Nom|URL`, `Nom|URL|jeton`, `Nom|URL||image|description`…). Le nom est celui de la gateway et de
+  son agent.
+- **Un bot par gateway** : au premier lancement, l'application crée sur le Hermes distant un bot
+  (un profil) de ce nom, avec la description dans son champ « Description » et l'image comme icône.
+  S'il existe déjà (un autre utilisateur l'a créé), il est mis à jour seulement si vous avez changé le
+  nom, l'image ou la description. L'utilisateur ne peut pas supprimer ce bot.
+- **L'image** est un PNG ou un JPEG en base64 : `new-oxeegen-mst.ps1` (§ 5) la lit depuis son URL ou
+  un fichier du poste, la recadre en carré et la réduit pour vous. Elle passe par la ligne de commande de
+  l'installeur : environ 30 000 caractères en tout, soit quelques gateways avec image. La
+  description ne contient ni `;`, ni `|`, ni `"`.
 - **Avec un jeton** (le jeton de session du Hermes distant), le bot est connecté sans rien saisir.
   **Sans jeton** (`Nom|URL`), le bot est présent, et chaque utilisateur se connecte avec son compte :
   Paramètres › Gateway › Connexions enregistrées, crayon de la connexion.
 - **Le jeton doit être fixe côté serveur** : définissez `HERMES_DASHBOARD_SESSION_TOKEN` dans
   l'environnement du Hermes distant. Sans elle, il en crée un nouveau à chaque démarrage et les bots
   perdraient leur accès.
-- Chaque profil du Hermes distant donne un bot. L'URL doit être joignable depuis les postes.
+- Les autres profils du Hermes distant apparaissent aussi comme bots. L'URL doit être joignable
+  depuis les postes.
 - **Ces connexions sont verrouillées** : mention « Définie par votre administrateur », ni suppression
   ni modification. L'utilisateur peut en ajouter d'autres, qui restent à lui.
 - `HERMES_GATEWAYS` remplace toute la liste ; `none` la vide ; absente, la liste est conservée.
@@ -143,11 +155,20 @@ région et la clé, deux options :
    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
    ```
 
-   Et `-Gateway` pour les bots (chaque jeton est demandé masqué ; vide = connexion par l'utilisateur) :
+   Et `-Gateway` pour les gateways et leurs bots, une table par gateway : `Name` (nom de la gateway et
+   du bot), `Url`, et en option `Image` (une image PNG, JPEG, GIF ou BMP : URL http(s), ou chemin d'un
+   fichier du poste, absolu ou relatif au dossier courant ; lue et réduite au moment de la préparation), `Description` et `Token`. Sans `Token`, le jeton est demandé
+   masqué (vide = connexion par l'utilisateur) :
 
    ```powershell
-   .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-X.Y.Z-x64.msi -Region eu -Out .\client-a.mst -Gateway 'Support client|https://support.client.com', 'Compta|https://compta.client.com'
+   .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-X.Y.Z-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
+     Name = 'Support client'; Url = 'https://support.client.com'
+     Image = 'https://www.client.com/logo-support.png'; Description = 'Répond aux questions du support'
+   }, @{ Name = 'Compta'; Url = 'https://compta.client.com' }
    ```
+
+   Le script indique la taille retenue pour chaque image : un logo reste en PNG s'il est léger,
+   sinon il passe en JPEG sur fond blanc, et une photo est réduite jusqu'à 128 px au besoin.
 
    - **Chaque clé est demandée masquée**, pour rester hors de l'historique. Collez-la par clic droit :
      Ctrl+V peut l'altérer dans une saisie masquée.
@@ -184,10 +205,15 @@ OXEEGEN_API_KEY=sk-...
 # Optionnel : recherche web
 BRAVE_SEARCH_API_KEY=...
 FIRECRAWL_API_KEY=fc-...
-# Optionnel : bots, un par ligne numérotée (jeton facultatif)
+# Optionnel : gateways, une par ligne numérotée (jeton facultatif), et le bot de chacune
 HERMES_GATEWAY_1=Support client|https://support.client.com|jeton1
+HERMES_GATEWAY_1_DESCRIPTION=Répond aux questions du support
+HERMES_GATEWAY_1_IMAGE=gateway-1.png
 HERMES_GATEWAY_2=Compta|https://compta.client.com
 ```
+
+- `HERMES_GATEWAY_n_IMAGE` : un fichier `.png` ou `.jpg` de 2 Mo au plus, dans le même dossier
+  (l'installeur l'y écrit). Sans image, le bot a l'avatar par défaut.
 
 - `OXEEGEN_REGION` : `eu` ou `us`, obligatoire.
 - La clé : `OXEEGEN_API_KEY`, ou la variante propre à la région, `OXEEGEN_EU_API_KEY` ou
