@@ -28,13 +28,13 @@ export function setReasoningCollapsedByDefault(value: boolean) {
   $reasoningCollapsedByDefault.set(value)
 }
 
-// Mirrors `display.show_reasoning` (Settings → Chat → Reasoning Blocks). On
-// by default like DEFAULT_CONFIG; a quoted "false" in config.yaml still
-// means off (sibling: display-timestamps.ts).
-export const $showReasoning = atom(true)
+// Mirrors `display.show_reasoning` (Settings → Chat → Reasoning Blocks). Oxee Hermes: off by
+// default like its DEFAULT_CONFIG, also before the config arrives and for a backend that leaves
+// the key out; a quoted "true" in config.yaml still means on (sibling: display-timestamps.ts).
+export const $showReasoning = atom(false)
 
 export function setShowReasoningFromConfig(value: unknown): void {
-  $showReasoning.set(!(value === false || value === 'false' || value === 0))
+  $showReasoning.set(value === true || value === 'true' || value === 1)
 }
 
 /** The `display.show_reasoning` a local surface uses: a local session's `/reasoning show|hide` saves the

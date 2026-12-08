@@ -437,7 +437,8 @@ describe('assistant-ui streaming renderer', () => {
   beforeEach(() => {
     resizeObservers.clear()
     $reasoningCollapsedByDefault.set(false)
-    setShowReasoningFromConfig(undefined)
+    // Oxee Hermes: reasoning blocks are off by default; these tests render them.
+    setShowReasoningFromConfig(true)
     $activeSessionId.set(null)
     $onboardingSession.set(null)
     $onboardingPhase.set('idle')

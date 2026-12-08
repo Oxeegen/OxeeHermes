@@ -48,7 +48,12 @@ export const OXEEGEN_HERMES_CLOUD = false
  * computer, never in a container or a third-party cloud sandbox, so the image of each of those
  * backends has nothing to configure.
  */
-const TERMINAL_IMAGE_FIELDS = ['terminal.daytona_image', 'terminal.docker_image', 'terminal.modal_image', 'terminal.singularity_image']
+const TERMINAL_IMAGE_FIELDS = [
+  'terminal.daytona_image',
+  'terminal.docker_image',
+  'terminal.modal_image',
+  'terminal.singularity_image'
+]
 
 /**
  * Voice is chained: Oxeegen STT → Hermes → Oxeegen TTS, pinned by the managed
@@ -102,11 +107,17 @@ export const OXEEGEN_VOICE_SHORTCUT_HINT = false
  *  shows that form instead. Settings > Onboarding can still run the chat once a key is saved. */
 export const OXEEGEN_FIRST_RUN_CHAT = false
 
+/** "Backend update available" for a remote backend: its "Update now" runs `hermes update` on that server,
+ *  from Nous Research. A remote Hermes is updated by whoever runs it, and the local backend only ever
+ *  updates with the app, so the app never checks a backend for updates. */
+export const OXEEGEN_REMOTE_BACKEND_UPDATES = false
+
 /** Rows the managed scope sets: shown as their value, from oxeegen.json, with no editor. */
-export const OXEEGEN_PINNED_SETTING_FIELDS: ReadonlyMap<string, { label: 'sttModel' | 'ttsModel'; value: string }> = new Map([
-  ['stt.openai.model', { label: 'sttModel', value: OXEEGEN.sttModel }],
-  ['tts.openai.model', { label: 'ttsModel', value: OXEEGEN.ttsModel }]
-])
+export const OXEEGEN_PINNED_SETTING_FIELDS: ReadonlyMap<string, { label: 'sttModel' | 'ttsModel'; value: string }> =
+  new Map([
+    ['stt.openai.model', { label: 'sttModel', value: OXEEGEN.sttModel }],
+    ['tts.openai.model', { label: 'ttsModel', value: OXEEGEN.ttsModel }]
+  ])
 
 /** The TTS voice row: the voxee voices from oxeegen.json, grouped by gender (voice-field.tsx). */
 export const OXEEGEN_VOICE_SETTING_FIELD = 'tts.openai.voice'

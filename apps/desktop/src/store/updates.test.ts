@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
 import type { DesktopUpdateStatus, DesktopVersionInfo } from '@/global'
 import { en } from '@/i18n/en'
+import type * as SettingsPolicy from '@/oxeegen/settings-policy'
 
 const storage = new Map<string, string>()
 
@@ -44,6 +45,12 @@ vi.mock('@/lib/storage', () => ({
 
 const notifySpy = vi.fn()
 const dismissSpy = vi.fn()
+
+// Oxee Hermes turns remote backend update checks off (settings-policy.ts); the mechanism stays tested.
+vi.mock('@/oxeegen/settings-policy', async importOriginal => ({
+  ...(await importOriginal<typeof SettingsPolicy>()),
+  OXEEGEN_REMOTE_BACKEND_UPDATES: true
+}))
 
 vi.mock('@/store/notifications', () => ({
   notify: (...args: unknown[]) => notifySpy(...args),

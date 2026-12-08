@@ -51,22 +51,22 @@ describe('useHermesConfig refreshHermesConfig', () => {
   })
 
   // #49664: the Reasoning Blocks toggle wrote config but the renderer never
-  // read it. A refresh mirrors the key (quoted "false" included) and a
-  // missing key falls back to the DEFAULT_CONFIG default (on).
+  // read it. A refresh mirrors the key (quoted "true" included) and a
+  // missing key falls back to the DEFAULT_CONFIG default (Oxee Hermes: off).
   it('mirrors display.show_reasoning and resets a missing key to the default', async () => {
-    mockConfig({ display: { show_reasoning: 'false' } })
+    mockConfig({ display: { show_reasoning: 'true' } })
     const { result } = renderHook(() => useHermesConfig({ activeSessionIdRef: { current: null } }))
 
     await act(async () => {
       await result.current.refreshHermesConfig()
     })
-    expect($showReasoning.get()).toBe(false)
+    expect($showReasoning.get()).toBe(true)
 
     mockConfig({})
     await act(async () => {
       await result.current.refreshHermesConfig()
     })
-    expect($showReasoning.get()).toBe(true)
+    expect($showReasoning.get()).toBe(false)
   })
 
   it('mirrors display.tool_progress independently of show_reasoning', async () => {
@@ -174,7 +174,7 @@ describe('useHermesConfig refreshHermesConfig', () => {
 
     ownsSwitch = false
     staleConfig.resolve({
-      display: { show_reasoning: false },
+      display: { show_reasoning: true },
       agent: { reasoning_effort: 'high', service_tier: 'priority' },
       terminal: { font_family: 'MesloLGS NF' }
     } as Awaited<ReturnType<typeof getHermesConfig>>)
@@ -187,7 +187,7 @@ describe('useHermesConfig refreshHermesConfig', () => {
     expect($currentReasoningEffort.get()).toBe('')
     expect($currentFastMode.get()).toBe(false)
     expect($terminalFontFamily.get()).toBe('')
-    expect($showReasoning.get()).toBe(true)
+    expect($showReasoning.get()).toBe(false)
   })
 
   it('does not let an older profile config overwrite a newer profile', async () => {

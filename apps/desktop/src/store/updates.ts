@@ -20,6 +20,7 @@ import type {
 import { checkHermesUpdate, getActionStatus, updateHermes } from '@/hermes'
 import { translateNow } from '@/i18n'
 import { persistString, storedString } from '@/lib/storage'
+import { OXEEGEN_REMOTE_BACKEND_UPDATES } from '@/oxeegen/settings-policy'
 import { confirmUpdateRestart } from '@/oxeegen/update-confirm'
 import { cloudOwnsUpdates, updateTargetFor } from '@/store/cloud-updates'
 import { $connectionsRegistry, refreshConnectionsRegistry } from '@/store/connections'
@@ -582,7 +583,7 @@ let backendCheckPendingKey: string | undefined
 export async function checkBackendUpdates({
   force = false
 }: UpdateCheckOptions = {}): Promise<DesktopUpdateStatus | null> {
-  if (cloudOwnsUpdates('backend')) {
+  if (cloudOwnsUpdates('backend') || !OXEEGEN_REMOTE_BACKEND_UPDATES) {
     return null
   }
 

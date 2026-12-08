@@ -17,7 +17,7 @@ import { registerAppLocale, resolveTranslations, unregisterAppLocaleSource } fro
 import { keybindAction } from '@/lib/keybinds/actions'
 import { $desktopOnboarding, type DesktopOnboardingState, type OnboardingContext } from '@/store/onboarding'
 import { markOnboardingDecided } from '@/store/onboarding-presence'
-import { $reasoningCollapsedByDefault } from '@/store/reasoning-disclosure'
+import { $reasoningCollapsedByDefault, $showReasoning, setShowReasoningFromConfig } from '@/store/reasoning-disclosure'
 import { TITLEBAR_FIXED_TOOLS, titlebarAppActionsClusterCounts } from '@/store/titlebar-app-actions'
 import { BUILTIN_THEMES, DEFAULT_SKIN_NAME } from '@/themes/presets'
 
@@ -128,7 +128,9 @@ describe('brand', () => {
   it('greets an empty chat with the wordmark', () => {
     const { container } = render(<Intro />)
 
-    expect(container.querySelector('[data-oxee-brand="intro"]')?.getAttribute('src')).toMatch(/oxee-hermes-wordmark(-dark)?\.svg$/)
+    expect(container.querySelector('[data-oxee-brand="intro"]')?.getAttribute('src')).toMatch(
+      /oxee-hermes-wordmark(-dark)?\.svg$/
+    )
   })
 })
 
@@ -272,8 +274,8 @@ describe('voice', () => {
   it('keeps read-aloud, the pinned TTS model and the voice on Speech', () => {
     const config = { tts: { provider: 'openai', openai: { model: 'voxee-tts-pro', voice: 'fr_chloe' } } }
 
-    const visible = ['tts.provider', 'voice.auto_tts', 'tts.openai.model', 'tts.openai.voice', 'tts.edge.voice'].filter(key =>
-      voiceFieldVisible(key, config)
+    const visible = ['tts.provider', 'voice.auto_tts', 'tts.openai.model', 'tts.openai.voice', 'tts.edge.voice'].filter(
+      key => voiceFieldVisible(key, config)
     )
 
     expect(visible).toEqual(['voice.auto_tts', 'tts.openai.model', 'tts.openai.voice'])
@@ -390,7 +392,9 @@ describe('onboarding form', () => {
 
       config.signupUrl = 'https://keys.example.test'
       render(<OxeegenConnectionForm requestGateway={requestGateway} />)
-      expect((await screen.findByRole('link', { name: 'Get an API key' })).getAttribute('href')).toBe('https://keys.example.test')
+      expect((await screen.findByRole('link', { name: 'Get an API key' })).getAttribute('href')).toBe(
+        'https://keys.example.test'
+      )
     } finally {
       config.signupUrl = saved
     }
@@ -408,5 +412,22 @@ describe('display defaults', () => {
 
   it('keeps reasoning collapsed by default in Advanced mode too', () => {
     expect($reasoningCollapsedByDefault.get()).toBe(true)
+  })
+
+  it('never checks a backend for updates: a remote one would update from Nous Research', async () => {
+    const { OXEEGEN_REMOTE_BACKEND_UPDATES } = await import('./settings-policy')
+    const { checkBackendUpdates } = await import('@/store/updates')
+
+    expect(OXEEGEN_REMOTE_BACKEND_UPDATES).toBe(false)
+    await expect(checkBackendUpdates({ force: true })).resolves.toBeNull()
+  })
+
+  it('hides reasoning blocks unless display.show_reasoning turns them on', () => {
+    expect($showReasoning.get()).toBe(false)
+    setShowReasoningFromConfig(undefined)
+    expect($showReasoning.get()).toBe(false)
+    setShowReasoningFromConfig(true)
+    expect($showReasoning.get()).toBe(true)
+    setShowReasoningFromConfig(undefined)
   })
 })

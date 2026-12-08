@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- Oxee Hermes default values only (reasoning, voice, STT language, reasoning blocks), annotated where upstream sets them
 """Default configuration data for Hermes Agent: DEFAULT_CONFIG and OPTIONAL_ENV_VARS.
 
 Pure-data leaf module — must not import from hermes_cli.config. Comments are the user-facing
@@ -838,7 +839,8 @@ DEFAULT_CONFIG = {
         "bell_on_prompt": False,   # bell when a blocking prompt opens (clarify/approval/sudo)
         "program_status": True, "program_resume": True,  # OSC 7501 status & OSC 7577 resume reports
         # Stream reasoning live before the response; otherwise thinking models show a bare spinner.
-        "show_reasoning": True,
+        # Oxee Hermes: off unless the user turns it on (upstream: True).
+        "show_reasoning": False,
         # Post-response "Reasoning" recap collapses to 10 lines; true prints it all (live streaming
         # is always full).
         "reasoning_full": False,

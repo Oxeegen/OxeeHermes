@@ -42,6 +42,9 @@ DESKTOP_TESTS=(
   src/oxeegen
   electron/oxeegen-fork.test.ts
   electron/oxeegen-upstream-hooks.test.ts
+  # Gateways and their bots deployed by the .msi.
+  electron/oxeegen-gateways.test.ts
+  src/plugins/hermes-bots/oxeegen-admin-agents.test.ts
   src/app/shell/hooks/use-statusbar-items.test.tsx
   # setup.exe updates: GitHub feed, delta update, swap.
   electron/updater/nsis-client.test.ts
@@ -77,6 +80,12 @@ DESKTOP_TESTS=(
   electron/main-window-lifecycle.test.ts
   src/app/session/hooks/use-message-stream/gateway-event/server-requests.test.ts
   src/oxeegen/update-errors.test.tsx
+  # Reasoning blocks off by default (0.8.7).
+  src/app/session/hooks/use-hermes-config.test.ts
+  src/components/assistant-ui/thread/streaming.test.tsx
+  src/components/assistant-ui/thread/assistant-message.test.tsx
+  # No backend update check (0.8.7).
+  src/store/updates.test.ts
 )
 
 echo "== Python (Oxeegen)"

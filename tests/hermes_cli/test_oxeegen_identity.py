@@ -28,3 +28,10 @@ def test_a_persona_the_user_wrote_is_never_touched(tmp_path):
     _ensure_default_soul_md(tmp_path)
 
     assert (tmp_path / "SOUL.md").read_text(encoding="utf-8") == mine
+
+
+def test_reasoning_blocks_are_off_by_default():
+    """Oxee Hermes: Conversation > Behaviour > Reasoning blocks starts unchecked."""
+    from hermes_cli.config_defaults import DEFAULT_CONFIG
+
+    assert DEFAULT_CONFIG["display"]["show_reasoning"] is False

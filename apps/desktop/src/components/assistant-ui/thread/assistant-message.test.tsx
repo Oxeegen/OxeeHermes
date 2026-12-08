@@ -13,6 +13,7 @@ import { en } from '@/i18n/en'
 import type { ErrorCardCopy } from '@/i18n/types'
 import { $touchPointer } from '@/lib/touch-interaction'
 import { $displayTimestamps } from '@/store/display-timestamps'
+import { setShowReasoningFromConfig } from '@/store/reasoning-disclosure'
 import { $activeSessionId } from '@/store/session'
 import { type SessionTileDelegate, setSessionTileDelegate } from '@/store/session-states'
 
@@ -71,6 +72,7 @@ afterEach(() => {
   requestModelMenuToggle.mockReset().mockReturnValue(true)
   $displayTimestamps.set(true)
   $touchPointer.set(false)
+  setShowReasoningFromConfig(undefined)
   vi.unstubAllGlobals()
 })
 
@@ -841,6 +843,8 @@ describe('expired OAuth grant recovery', () => {
 
 describe('message timeline timestamps', () => {
   it('always renders precise user and assistant lifecycle times', async () => {
+    // Oxee Hermes: reasoning blocks are off by default; this stamps the reasoning part too.
+    setShowReasoningFromConfig(true)
     const { container } = render(<Harness />)
 
     await screen.findByText('done')
