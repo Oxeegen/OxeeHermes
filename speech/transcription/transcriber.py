@@ -21,6 +21,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Optional, Dict, Any
 
+from hermes_platform.host.summary import summary
 from utils import is_truthy_value
 from speech.transcription.settings import (
     BUILTIN_STT_PROVIDERS, CLOUD_STT_PROVIDERS, DEFAULT_ELEVENLABS_STT_MODEL,
@@ -120,8 +121,6 @@ SYSTEM_STT_LANGUAGE = "system"
 
 def _system_stt_language() -> Optional[str]:
     """The OS language as an ISO-639-1 code (``fr-FR`` -> ``fr``), or None when the OS gives none."""
-    from hermes_platform.host.summary import summary
-
     code = (summary().get("locale") or "").replace("_", "-").split("-", 1)[0].strip().lower()
     return code if len(code) in (2, 3) and code.isalpha() else None
 

@@ -177,7 +177,7 @@ for title, age, turns in demo["sessions"]:
 
 db.close()
 # Sessions run in the fake user folder, not in whatever directory seeded them.
-with sqlite3.connect(home / "state.db") as conn:
+with sqlite3.connect(home / "state.db") as conn:  # health: allow HX015 -- a scratch demo home no backend runs on
     conn.execute("UPDATE sessions SET cwd = ?", (str(user),))
 
 from cron.jobs import create_job

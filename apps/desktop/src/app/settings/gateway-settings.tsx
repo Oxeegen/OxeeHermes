@@ -259,6 +259,7 @@ function GatewayManagedUpdates() {
 // card: the outer title/intro, the "Save for next restart" action, and the
 // Diagnostics row are redundant there (the card owns its header + a single
 // reconnect action), so only the connection controls render.
+// health: allow CC, FUNC_LINES -- Oxee Hermes hides the Hermes Cloud card behind OXEEGEN_HERMES_CLOUD (one condition on upstream's settings)
 function GatewayConnectionSettings({ embedded, standalone }: { embedded: boolean; standalone: boolean }) {
   const { t } = useI18n()
   const g = t.settings.gateway

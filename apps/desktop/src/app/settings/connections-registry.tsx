@@ -238,6 +238,7 @@ function useRegistryChanges(
  * instances / SSH hosts). Storage-level management — the active/primary
  * switchover UX is the connection-mode controls above this section.
  */
+// health: allow FUNC_LINES -- Oxee Hermes: administrator gateways are shown locked (a badge and disabled actions on upstream's section)
 export function ConnectionsRegistrySection() {
   const hasBreadcrumb = useContext(SettingsBreadcrumbContext)
   const { t } = useI18n()

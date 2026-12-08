@@ -394,6 +394,7 @@ function CollapsedZoneRail({ activeId, children, menu, railSide, wordmark = fals
   )
 }
 
+// health: allow CC, FUNC_LINES -- Oxee Hermes: the collapsed left rail carries the wordmark (one prop passed on upstream's group)
 export function TreeGroup({
   node,
   parentAxis,

@@ -48,6 +48,7 @@ export interface VoiceMenuProps {
  * A collapsed menu that looked idle while the mic was hot would be a worse
  * trade than the space it saves.
  */
+// health: allow CC -- Oxee Hermes hides the voice engine rows behind OXEEGEN_VOICE_ENGINE_PICKER (one condition on top of upstream's menu)
 export function VoiceMenu({
   autoSpeak,
   disabled,

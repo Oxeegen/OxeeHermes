@@ -45,6 +45,16 @@ function* walk(dir: string): Generator<string> {
 // Identity fields carry machine names (`appNamePascal: 'Hermes'`), not copy.
 const IDENTITY_KEY = /(?:Pascal|^appId|^cliName|ExecutableName)$/
 
+/** A module specifier: `import ... from 'x'`, `export ... from 'x'`, `require`, `import('x')` types. */
+function isModuleSpecifier(parent: any): boolean {
+  return (
+    ts.isImportDeclaration(parent) ||
+    ts.isExportDeclaration(parent) ||
+    ts.isExternalModuleReference(parent) ||
+    (ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent))
+  )
+}
+
 function isKeyPosition(node: any): boolean {
   const parent = node.parent
 
@@ -52,11 +62,7 @@ function isKeyPosition(node: any): boolean {
     return false
   }
 
-  if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent)) {
-    return true
-  }
-
-  if (ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent)) {
+  if (isModuleSpecifier(parent)) {
     return true
   }
 

@@ -1234,7 +1234,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           )
 
           // Validate the admission receipt and bind it to the optimistic bubble.
-          // Returns false when the receipt is not this send's admission.
+          // Returns false when the receipt is not this send's admission. health: allow CC -- Oxee Hermes: an older remote gateway's legacy receipt is accepted too
           const applySubmitReceipt = (result: SubmitReceipt, receiptSessionId: string): boolean => {
             if (isVoiceStoppedReceipt(result)) {
               // Settled with no turn: the stop phrase ended the voice chat another viewer runs. No

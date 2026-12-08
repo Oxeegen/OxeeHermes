@@ -1,3 +1,4 @@
+# health: allow FILE_LINES -- Oxee Hermes fork hooks only (gateway service tag and identity); kept in place to stay mergeable with upstream
 """Gateway subcommand for hermes CLI.
 
 Handles: hermes gateway [run|start|stop|restart|status|install|uninstall|setup]

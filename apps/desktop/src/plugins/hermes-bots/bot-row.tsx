@@ -102,6 +102,7 @@ interface BotRowProps {
   showHandle?: boolean
 }
 
+// health: allow CC -- Oxee Hermes: the local connection's English default label is localized (one condition on upstream's row)
 export function BotRow({ bot, onDelete, onEdit, onGroup, onNewSection, showHandle }: BotRowProps) {
   const { t } = useI18n()
   const b = useBots()

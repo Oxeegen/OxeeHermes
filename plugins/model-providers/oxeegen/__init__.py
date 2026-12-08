@@ -114,7 +114,7 @@ def _register_region_env_vars() -> None:
     each is set (the desktop shows which regions hold a key) without revealing them."""
     try:
         from hermes_cli.config import OPTIONAL_ENV_VARS
-    except Exception:
+    except ImportError:  # loaded outside the Hermes CLI package (plugin tooling)
         return
     entries = {r["api_key_env"]: (f"Oxeegen API key ({r['label']})", True) for r in _REGIONS.values()}
     entries[_CONFIG["region_env"]] = ("Oxeegen server region", False)
