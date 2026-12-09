@@ -11,6 +11,7 @@ import '@/store/onboarding-run'
 import '@/store/session'
 import '@/store/session-focus'
 import '@/store/session-states'
+import '@/store/shell-variant'
 import '@/store/windows'
 
 import { act, cleanup, renderHook } from '@testing-library/react'
@@ -105,7 +106,8 @@ async function loadFresh() {
     runMod,
     sessionMod,
     focusMod,
-    statesMod
+    statesMod,
+    shellVariantMod
   ] = await Promise.all([
     import('./use-first-run-onboarding'),
     import('@/store/connection-registry-state'),
@@ -118,7 +120,8 @@ async function loadFresh() {
     import('@/store/onboarding-run'),
     import('@/store/session'),
     import('@/store/session-focus'),
-    import('@/store/session-states')
+    import('@/store/session-states'),
+    import('@/store/shell-variant')
   ])
 
   gatewayMod.setPrimaryGateway(new FakeGateway() as never, 'default')
@@ -128,6 +131,7 @@ async function loadFresh() {
   switchMod.$gatewaySwitching.set(false)
   presenceMod.$onboardingDecided.set(false)
   introMod.$decideExit.set(null)
+  shellVariantMod.$shellChoice.set(false)
 
   return {
     focus: focusMod,
@@ -140,6 +144,7 @@ async function loadFresh() {
     registry: registryMod,
     run: runMod,
     session: sessionMod,
+    shellVariant: shellVariantMod,
     states: statesMod,
     sw: switchMod
   }
@@ -696,6 +701,21 @@ describe('useFirstRunOnboarding', () => {
     expect(presence.$onboardingDecided.get()).toBe(false)
 
     rerender({ gatewayOpen: true })
+
+    expect(presence.$onboardingDecided.get()).toBe(true)
+    expect(backend.calls).toEqual([])
+  })
+
+  it('also skips setup-guide onboarding.state on Webapp and remote gateways in redesign mode', async () => {
+    ;(window as HostWindow).__HERMES_UI_SURFACE__ = 'webapp'
+    const { gateway, hook, presence, session, shellVariant } = await loadFresh()
+    shellVariant.$shellChoice.set(true)
+    const backend = makeBackend({ eligible: false, run: false })
+    const localConn = makeConnection('local', 'local')
+    session.$connection.set(localConn)
+    gateway.setPrimaryGatewayConnection(localConn)
+
+    renderHook(() => hook.useFirstRunOnboarding(backend.request, openChat, true))
 
     expect(presence.$onboardingDecided.get()).toBe(true)
     expect(backend.calls).toEqual([])

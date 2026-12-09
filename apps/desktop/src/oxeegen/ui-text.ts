@@ -13,7 +13,7 @@ import { useMemo } from 'react'
 
 import { useI18n } from '@/i18n'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
-import type { AutomationBlueprint } from '@/types/hermes'
+import type { AutomationBlueprint } from '@/types/cron'
 
 import { rebrandText } from './rebrand'
 

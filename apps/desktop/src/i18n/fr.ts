@@ -8,11 +8,12 @@ import { frApproval } from './fr_approval'
 import { frBoot } from './fr_boot'
 import { frCatalog } from './fr_catalog'
 import { frClarify } from './fr_clarify'
+import { frCloudSignIn } from './fr_cloud_sign_in'
 import { frConnectorAccounts } from './fr_connector_accounts'
 import { frConnectorCard } from './fr_connector_card'
 import { frCronControl } from './fr_cron_control'
+import { frErrorCard } from './fr_error_card'
 import { frErrorCodes } from './fr_error_codes'
-import { frErrorLayers } from './fr_error_layers'
 import { frFirstRun } from './fr_first_run'
 import { frGaps } from './fr_gaps'
 import { frGatewayHost } from './fr_gateway_host'
@@ -24,6 +25,7 @@ import { frModelSettings } from './fr_model_settings'
 import { frNotices } from './fr_notices'
 import { frNotifications } from './fr_notifications'
 import { frOnboarding } from './fr_onboarding'
+import { frPersonalities } from './fr_personalities'
 import { frPluginPreviewAccess } from './fr_plugin_preview_access'
 import { frPluginUpdate } from './fr_plugin_update'
 import { frPluginUpdateAll } from './fr_plugin_update_all'
@@ -33,15 +35,49 @@ import { frSharedMetrics } from './fr_shared_metrics'
 import { frThemePicker } from './fr_theme_picker'
 import { frUninstallSection } from './fr_uninstall_section'
 import { frUpdateChannel } from './fr_update_channel'
+import { frUpdateWait } from './fr_update_wait'
 import { introFr } from './intro-fr'
+import { portalComposerCopy } from './portal-composer-copy'
+import { simplifiedAgentsCopy } from './simplified-agents'
 
 const frBase = {
-  // Oxee Hermes: the Capabilities catalog in French (fr_catalog.ts).
-  catalog: frCatalog,
+  // Oxee Hermes: the Capabilities catalog in French (fr_catalog.ts), plus the keys upstream translated.
+  catalog: {
+    ...frCatalog,
+    searchCategories: 'Rechercher des catégories',
+    noCategoryMatches: (query: string) => `Aucune catégorie ne correspond à « ${query} ».`,
+    clearSearch: 'Effacer la recherche',
+    showAllCategories: (count: number) => `Afficher les ${count}`,
+    relevance: 'Pertinence'
+  },
+  githubPrLink: {
+    stateMerged: 'Fusionnée',
+    stateOpen: 'Ouverte',
+    stateDraft: 'Brouillon',
+    stateClosed: 'Fermée',
+    branch: 'Branche',
+    privateRepo: 'Dépôt privé'
+  },
+  linearIssueLink: {
+    stateTriage: 'Triage',
+    stateBacklog: 'Backlog',
+    stateUnstarted: 'À faire',
+    stateStarted: 'En cours',
+    stateCompleted: 'Terminé',
+    stateCanceled: 'Annulé',
+    priorityUrgent: 'Urgente',
+    priorityHigh: 'Haute',
+    priorityMedium: 'Moyenne',
+    priorityLow: 'Basse',
+    priority: 'Priorité',
+    assignee: 'Responsable',
+    labels: 'Étiquettes'
+  },
+  simplifiedAgents: simplifiedAgentsCopy['fr'],
   gatewayGroupOpen: {
-    opening: "Ouverture de la discussion de groupe…",
+    opening: 'Ouverture de la discussion de groupe…',
     lookupFailed: "Impossible de retrouver ce groupe sur la passerelle. Réessayez.",
-    missing: "Cette discussion de groupe n’existe plus."
+    missing: 'Cette discussion de groupe n’existe plus.'
   },
   sharedMetrics: frSharedMetrics,
   inbox: frInbox,
@@ -70,12 +106,9 @@ const frBase = {
     },
     card: {
       kindManaged: 'Géré',
-      kindCatalog: 'MCP · Catalogue',
       kindCustom: 'MCP · Personnalisé',
       kindPlugin: (plugin: string) => `MCP · Plugin ${plugin}`,
       inCatalog: 'Dans le catalogue Hermes',
-      hostedTwin: 'Version gérée disponible',
-      alsoLocal: 'Fonctionne aussi sur cet appareil',
       open: (name: string) => `Ouvrir ${name}`,
       turnServerOn: (name: string) => `Activer ${name}`,
       turnServerOff: (name: string) => `Désactiver ${name}`,
@@ -104,7 +137,6 @@ const frBase = {
       verb: {
         authenticate: "S'authentifier",
         connect: 'Connecter',
-        install: 'Installer',
         openLogs: 'Ouvrir les journaux',
         reconnect: 'Reconnecter',
         stopWaiting: "Arrêter l'attente",
@@ -184,11 +216,6 @@ const frBase = {
       removeServerTitle: (name: string) => `Supprimer ${name} ?`,
       removeServerBody: "L'entrée est retirée de mcp.json sur cet ordinateur. Rien d'autre n'est supprimé.",
       appSwitch: (name: string) => `Hermes peut utiliser ${name}`,
-      waysTitle: (name: string) => `Où ${name} s'exécute`,
-      wayNotConnected: (name: string) => `Pas encore connecté. Connectez-vous à ${name} dans votre navigateur.`,
-      wayHosted: 'Géré',
-      bothOn: (name: string) => `Les deux sont activés : Hermes voit donc chaque outil ${name} en double.`,
-      turnOffLocal: 'Désactiver le serveur local',
       providedByPlugin: (plugin: string) => `Fourni par le plugin ${plugin}`,
       openPlugins: "Ouvrir l'onglet Plugins",
       nousLine: 'Les applications Nous suivent votre compte, pas le profil.',
@@ -209,7 +236,6 @@ const frBase = {
 
     tools: {
       title: 'Outils',
-      notInstalledBody: "Installez-le sur cet appareil pour voir les outils qu'il apporte.",
       summaryTitle: (name: string) => `Ce que Hermes peut faire avec ${name}`,
       summaryPreviewTitle: (name: string) => `Ce que Hermes pourra faire avec ${name} une fois connecté`,
       summaryCount: (count: number) => `${count} outil${count > 1 ? 's' : ''}`,
@@ -395,6 +421,11 @@ const frBase = {
     on: 'Activé',
     off: 'Désactivé'
   },
+  chatAgentChip: {
+    hideAgentName: 'Masquer le nom de l’agent',
+    showAgentName: 'Afficher le nom de l’agent'
+  },
+
   fileMenu: {
     revealFinder: 'Afficher dans le Finder',
     revealExplorer: "Afficher dans l'Explorateur de fichiers",
@@ -452,6 +483,10 @@ const frBase = {
       disabledMessage: name => `${name} MCP a été désactivé. Vous pouvez le réactiver depuis Capacités → MCP.`,
       disableFailed: name => `Impossible de désactiver ${name} MCP.`
     },
+    configIssues: {
+      title: 'Problèmes dans config.yaml',
+      message: (count: number) => `Hermes a trouvé ${count} ${count === 1 ? 'problème' : 'problèmes'} dans config.yaml. Ces réglages peuvent être ignorés tant qu’ils ne sont pas corrigés.`
+    },
     errors: {
       elevenLabsNeedsKey: 'STT ElevenLabs nécessite ELEVENLABS_API_KEY.',
       elevenLabsRejectedKey: 'ElevenLabs a rejeté la clé API (401).',
@@ -462,6 +497,10 @@ const frBase = {
       methodNotAllowed:
         'Le backend du desktop a rejeté cette requête (405 Method Not Allowed). Essayez de redémarrer Hermes Desktop.',
       microphonePermission: "L'autorisation du microphone a été refusée.",
+      errorPage: (status: null | number) =>
+        status === null
+          ? 'Le serveur a renvoyé une erreur. Réessayez.'
+          : `Le serveur a renvoyé une erreur (${status}). Réessayez.`,
       openaiRejectedApiKey: 'OpenAI a rejeté la clé API.',
       openaiTtsNeedsKey: 'TTS OpenAI nécessite VOICE_TOOLS_OPENAI_KEY ou OPENAI_API_KEY.',
       codeSkewRestartRequired:
@@ -599,6 +638,8 @@ const frBase = {
       'nav.artifacts': 'Ouvrir les artefacts',
       'nav.cron': 'Ouvrir les tâches planifiées',
       'nav.agents': 'Ouvrir les agents',
+      'nav.back': 'Retour',
+      'nav.forward': 'Suivant',
       'session.new': 'Nouvelle session',
       'session.newTab': 'Nouvel onglet de session',
       'session.newWindow': 'Nouvelle fenêtre',
@@ -683,6 +724,7 @@ const frBase = {
       'profile.prev': 'Profil précédent',
       'profile.toggleAll': 'Basculer la vue tous profils',
       'profile.create': 'Créer un profil',
+      'agents.new': 'Nouveau profil (page Profils)',
       'composer.send': 'Envoyer le message',
       'composer.newline': 'Insérer un saut de ligne',
       'composer.steer': 'Diriger le tour en cours',
@@ -710,6 +752,7 @@ const frBase = {
   },
   settings: {
     memoryLayers: frMemoryLayers,
+    personalities: frPersonalities,
     subpages: {
       appearanceTheme: 'Thème',
       appearanceTypography: 'Typographie',
@@ -790,9 +833,12 @@ const frBase = {
       keybinds: 'Raccourcis clavier',
       keysTools: 'Outils',
       keysSettings: 'Paramètres',
+      keysCustom: 'Personnalisées',
       mcp: 'MCP',
       archivedChats: 'Conversations archivées',
       sessions: 'Sessions',
+      usage: 'Utilisation',
+      system: 'Système',
       backup: 'Sauvegarde et transfert',
       backupOnly: 'Sauvegarde',
       about: 'À propos',
@@ -812,6 +858,7 @@ const frBase = {
         runtime: "à l'exécution"
       },
       installModal: {
+        runInBackground: 'Exécuter en arrière-plan',
         installFromGit: 'Installer depuis Git',
         reviewRepository: 'Examiner le dépôt',
         repoPlaceholder: 'https://github.com/proprietaire/depot',
@@ -939,6 +986,16 @@ const frBase = {
       optional: '(facultatif)',
       createdOn: date => `Ajouté ${date}`,
       deleteAction: "Supprimer l'élément enregistré",
+      editAction: "Modifier l'élément enregistré",
+      editTitle: "Modifier l'élément enregistré",
+      editDescription:
+        'Les secrets enregistrés ne sont plus jamais affichés. Laissez un champ secret vide pour conserver sa valeur enregistrée.',
+      editConfirm: 'Enregistrer les modifications',
+      saving: 'Enregistrement…',
+      updated: 'Élément enregistré mis à jour',
+      keepSecretPlaceholder: 'Laisser vide pour conserver',
+      editUnsupported:
+        'Cette version de Hermes ne peut pas encore modifier les éléments enregistrés. Mettez Hermes à jour, ou supprimez cet élément et ajoutez-le de nouveau.',
       otpField: "Clé d'authentificateur",
       otpPlaceholder: 'Secret Base32 ou lien otpauth://',
       otpHint:
@@ -1002,11 +1059,19 @@ const frBase = {
         description: 'Espace de travail sans éblouissement'
       },
       system: {
-        label: 'Système',
+        label: 'Automatique',
         description: "Suivre l'apparence du système"
       }
     },
     appearance: {
+      redesign: {
+        toolViewTitle: "Appels d'outils",
+        toolViewDesc:
+          'Le mode Simple masque les charges utiles brutes des outils ; le mode Technique affiche les entrées/sorties complètes.',
+        product: 'Simple',
+        introSplashTitle: "Écran d'accueil",
+        embedsTitle: 'Aperçus des liens'
+      },
       chatTextScaleTitle: 'Taille du texte du chat',
       chatTextScaleDesc:
         'Ajuste le texte des conversations et de la saisie par rapport à l’échelle de l’interface. Les barres latérales et les contrôles gardent leur taille.',
@@ -1505,7 +1570,13 @@ const frBase = {
       screenRecording: "Enregistrement de l'écran",
       driverHealth: 'État du pilote'
     },
-    about: { updates: 'Mises à jour', channel: frUpdateChannel },
+    about: {
+      updates: 'Mises à jour',
+      channel: frUpdateChannel,
+      prestageTitle: 'Préparer les mises à jour en arrière-plan',
+      prestageDesc: 'Télécharger et préparer les mises à jour pendant que Hermes tourne pour un redémarrage en quelques secondes.',
+      prestageFailed: 'Impossible d’enregistrer le réglage de préparation en arrière-plan'
+    },
     config: {
       minimizeToTrayTitle: 'Réduire dans la barre d’état',
       minimizeToTrayDesc:
@@ -1645,14 +1716,18 @@ const frBase = {
       updateAllRunning: 'Mise à jour de toutes les instances…',
       updateAllDone: 'Mises à jour envoyées',
       updateAllFailed: "L'envoi groupé des mises à jour a échoué",
+      updateAllConfirmTitle: 'Mettre à jour Hermes partout ?',
+      updateAllConfirmDesc:
+        'Hermes est mis à jour et redémarré sur chacun d’eux. Les tours en cours s’arrêtent jusqu’à son retour.',
       updateSkippedCloud: 'Gérée par Hermes Cloud',
+      updateSkippedTargetChanged: 'Non mise à jour : elle pointe désormais vers une autre adresse que celle confirmée',
       kindLocal: 'Locale',
       kindRemote: 'Gateway distante',
       kindCloud: 'Hermes Cloud',
       kindSsh: 'SSH',
       kindLocalDesc: "L'environnement Hermes géré par cette application.",
       kindRemoteDesc: 'Une gateway Hermes accessible en HTTP(S), par le LAN, Tailscale ou Internet.',
-      kindCloudDesc: 'Une instance hébergée découverte via votre compte Hermes Cloud.',
+      kindCloudDesc: 'Une machine Hermes Cloud, enregistrée automatiquement une fois connecté.',
       kindSshDesc: 'Une installation Hermes accessible en SSH.',
       labelTitle: 'Nom',
       labelDesc:
@@ -1674,7 +1749,7 @@ const frBase = {
       localAddHint:
         "La connexion locale est indisponible : la connexion gérée existe déjà (il ne peut y en avoir qu'une).",
       cloudAddHint:
-        "Astuce : connectez-vous à Hermes Cloud ci-dessus pour découvrir automatiquement vos agents — utilisez ce formulaire uniquement pour enregistrer manuellement l'URL d'une instance connue.",
+        "Astuce : connectez-vous à Hermes Cloud ci-dessus pour ajouter automatiquement vos machines — utilisez ce formulaire uniquement pour enregistrer manuellement l'URL d'une machine connue.",
       save: 'Enregistrer la connexion',
       saving: 'Enregistrement…',
       cancel: 'Annuler',
@@ -1719,41 +1794,9 @@ const frBase = {
       cloudTitle: 'Hermes Cloud',
       cloudDesc:
         "Connectez-vous une fois à Hermes Cloud et choisissez parmi les agents de votre compte — pas d'URL à coller.",
-      cloudSignInTitle: 'Hermes Cloud',
-      cloudSignIn: 'Se connecter à Hermes Cloud',
-      cloudSignedIn: 'Connecté à Hermes Cloud',
-      cloudNeedsSignIn: 'Connectez-vous à Hermes Cloud pour découvrir les agents de votre compte.',
-      cloudSignedInDesc:
-        'Vous êtes connecté. Choisissez un agent ci-dessous ; la session se rafraîchit automatiquement.',
-      cloudAgentsTitle: 'Vos agents',
-      cloudOrgPickerTitle: 'Choisir une organisation',
-      cloudOrgSelect: 'Sélectionner',
-      cloudOrgChange: "Changer d'organisation",
-      cloudOrgRole: role => `Rôle : ${role}`,
-      cloudLoadingAgents: 'Chargement de vos agents…',
-      cloudNoAgents: {
-        before: 'Aucun agent trouvé sur ce compte… Créez-en un dans le ',
-        linkText: 'portail Nous',
-        after: ', puis actualisez.'
-      },
-      cloudRefresh: 'Actualiser',
-      cloudConnect: 'Connecter',
-      cloudSavedTitle: 'Gateways Cloud enregistrés',
-      cloudSavedDesc:
-        'Utilisez un gateway enregistré sans modifier celui par défaut. Connectez-vous ci-dessous pour ajouter des instances. Gérez leurs noms et leur connexion dans la liste des connexions enregistrées.',
-      cloudUseSaved: 'Utiliser le gateway',
-      cloudActive: 'Actif dans cette fenêtre',
-      cloudConnecting: 'Connexion…',
-      cloudDiscoverFailed: 'Impossible de charger vos agents Hermes Cloud',
+      ...frCloudSignIn,
       cloudConnectFailed: 'Impossible de se connecter à cet agent',
       cloudSignInFailed: 'Échec de la connexion à Hermes Cloud',
-      cloudSignedOutTitle: 'Déconnecté de Hermes Cloud',
-      cloudSignedOutMessage: 'Session Hermes Cloud effacée.',
-      cloudConnectedTitle: 'Connecté',
-      cloudConnectedPill: 'Connecté',
-      cloudConnectedTo: name => `Connecté à ${name}.`,
-      cloudAgentProvisioning: 'Provisionnement…',
-      cloudStatusLabel: status => `État : ${status}`,
       remoteUrlTitle: 'URL distante',
       remoteUrlDesc:
         'URL de base du backend de tableau de bord distant. Les préfixes de chemin sont pris en charge, par exemple /hermes.',
@@ -1793,8 +1836,7 @@ const frBase = {
       saveForRestart: 'Enregistrer pour le prochain redémarrage',
       saveAndReconnect: 'Enregistrer et se reconnecter',
       diagnostics: 'Diagnostiques',
-      diagnosticsDesc:
-        'Afficher desktop.log dans votre gestionnaire de fichiers — utile quand le gateway ne démarre pas.',
+      diagnosticsDesc: 'Afficher desktop.log dans votre gestionnaire de fichiers — utile quand le gateway ne démarre pas.',
       openLogs: 'Ouvrir les journaux',
       incompleteTitle: 'Gateway distant incomplet',
       incompleteSignIn: 'Saisissez une URL distante et connectez-vous avant de passer en distant.',
@@ -1860,11 +1902,27 @@ const frBase = {
     keys: {
       loading: 'Chargement des clés API et des identifiants...',
       failedLoad: 'Échec du chargement des clés API',
-      empty: 'Rien configuré dans cette catégorie pour le moment.'
+      empty: 'Rien configuré dans cette catégorie pour le moment.',
+      customTitle: 'Clés personnalisées',
+      customHint:
+        'Variables d\'environnement du .env que Hermes ne définit pas lui-même. Utilisez-les pour des skills, des scripts, des serveurs MCP ou vos propres outils.',
+      addCustomKey: 'Ajouter une clé personnalisée',
+      customKeyName: 'Nom de la variable',
+      customKeyNamePlaceholder: 'ex. MY_SERVICE_API_KEY',
+      customKeyExists: 'Une variable portant ce nom existe déjà.',
+      invalidKeyName: 'Utilisez uniquement des lettres, des chiffres et des tirets bas (doit commencer par une lettre ou un tiret bas).',
+      add: 'Ajouter'
     },
     search: {
       placeholder: 'Rechercher dans tous les paramètres…',
-      pill: 'Rechercher'
+      pill: 'Rechercher',
+      menuPlaceholder: 'Rechercher dans les paramètres…',
+      menuLabel: 'Rechercher des paramètres',
+      appearancePlaceholder: "Rechercher dans l'apparence…",
+      advancedPlaceholder: 'Rechercher dans les paramètres avancés…',
+      noResults: query => `Aucun paramètre ne correspond à « ${query} ».`,
+      searchAll: 'Rechercher dans tous les paramètres',
+      agentPrefix: 'Agent'
     },
     profileScope: {
       appliesTo: "S'applique à",
@@ -1883,9 +1941,6 @@ const frBase = {
       serverJson: 'JSON du serveur',
       remove: 'Supprimer',
       test: 'Tester la connexion',
-      catalogLoading: 'Chargement du catalogue MCP...',
-      catalogInstallFailed: name => `Échec de l'installation de ${name}`,
-      catalogEnvRequired: "Remplissez les valeurs requises avant d'installer.",
       capabilitySummary: (tools, prompts, resources) =>
         `${[`${tools} outils`, ...(prompts ? [`${prompts} invites`] : []), ...(resources ? [`${resources} ressources`] : [])].join(', ')} activés`,
       costTokens: tokens => `~${tokens} jetons/appel`,
@@ -1920,7 +1975,7 @@ const frBase = {
       perMonth: (amount: string) => `${amount}/mois`,
       creditsPerMonth: (amount: string) => `${amount} crédits/mois`,
       usageLabel: (label: string) => `Utilisation ${label}`,
-      freeTier: {
+  freeTier: {
         signIn: 'Se connecter',
         title: 'Vous utilisez l’offre gratuite Nous',
         message: 'Connectez-vous avec un compte Nous pour débloquer davantage de modèles et d’outils.',
@@ -1981,10 +2036,10 @@ const frBase = {
         invoices: 'Factures',
         plan: 'Forfait',
         paymentAndCredits: 'Paiement et crédits',
-        usage: 'Utilisation'
+        usage: 'Limites du forfait'
       },
       usage: {
-        title: 'Utilisation'
+        title: 'Limites du forfait'
       },
       buyCredits: {
         customAmount: 'Montant de crédits personnalisé',
@@ -2296,6 +2351,10 @@ const frBase = {
       updateDirFailed: 'Impossible de mettre à jour le répertoire par défaut',
       clearDirFailed: 'Impossible de vider le répertoire par défaut'
     },
+    backup: {
+      unavailableHere:
+        'Indisponible pour cet agent : ses réglages sont stockés dans une configuration distante plutôt que dans un fichier de réglages sur sa machine, et la sauvegarde comme le transfert copient ce fichier.'
+    },
     toolsets: {
       loadingConfig: 'Chargement de la configuration',
       savedTitle: 'Identifiant enregistré',
@@ -2395,20 +2454,26 @@ const frBase = {
           "Les commandes de terminal s'exécutent maintenant localement. S'applique aux nouvelles sessions."
       },
       browserRealProfile: {
+        unavailable:
+          "Indisponible : la machine qui exécute Hermes n'a ni Chrome, ni Edge, ni Brave, ni Chromium comme navigateur par défaut, il n'y a donc aucun profil à copier. Les agents cloud n'en ont jamais.",
+        unavailableNoProfile:
+          "Pas encore disponible : le navigateur par défaut de la machine qui exécute Hermes n'a jamais été ouvert, il n'a donc aucun profil à copier. Ouvrez-le une fois pour en créer un, puis revenez.",
         label: 'Utiliser mon profil de navigateur réel',
         description:
-          'Copie les identifiants de connexion et les cookies de votre navigateur par défaut dans un instantané géré que l\'agent utilise pour naviguer, et connecte aussi le navigateur intégré avec eux. Votre profil actif n\'est jamais ouvert directement. S\'applique aux nouvelles sessions.',
+          "Copie les identifiants de connexion et les cookies de votre navigateur par défaut dans un instantané géré que l'agent utilise pour naviguer, et connecte aussi le navigateur intégré avec eux. Votre profil actif n'est jamais ouvert directement. S'applique aux nouvelles sessions.",
         enabledTitle: 'Navigation avec le profil réel activée',
         enabledMessage: 'Les nouvelles sessions utiliseront un instantané de votre profil de navigateur par défaut.',
         disabledTitle: 'Navigation avec le profil réel désactivée',
         disabledMessage:
-          'L\'instantané du profil sera supprimé et le navigateur intégré en sera déconnecté ; les nouvelles sessions utiliseront un navigateur vierge.',
+          "L'instantané du profil sera supprimé et le navigateur intégré en sera déconnecté ; les nouvelles sessions utiliseront un navigateur vierge.",
         failedSave: "Impossible d'enregistrer le paramètre du profil réel",
         reimportSignins: 'Réimporter les connexions',
         signinsImportedTitle: 'Connexions du navigateur intégré',
-        signinsImported: count => `Navigateur intégré connecté avec ${count} cookie${count === 1 ? '' : 's'} de votre profil de navigateur.`,
-        signinsRemote: 'Ce backend s\'exécute sur une autre machine, son profil de navigateur n\'est donc pas importé dans le navigateur intégré.',
-        signinsFailed: 'Impossible d\'importer les connexions dans le navigateur intégré',
+        signinsImported: count =>
+          `Navigateur intégré connecté avec ${count} cookie${count === 1 ? '' : 's'} de votre profil de navigateur.`,
+        signinsRemote:
+          "Ce backend s'exécute sur une autre machine, son profil de navigateur n'est donc pas importé dans le navigateur intégré.",
+        signinsFailed: "Impossible d'importer les connexions dans le navigateur intégré",
         prompt: {
           title: 'Restez connecté à vos sites',
           body: 'Autorisez Hermes à naviguer avec un instantané de votre profil de navigateur par défaut afin que les sites s\'ouvrent avec vos sessions déjà connectées, pour l\'agent et dans le navigateur intégré.',
@@ -2423,6 +2488,17 @@ const frBase = {
     }
   },
   skills: {
+    inventoryScopeHint:
+      'Les installations concernent l’agent et l’ordinateur sélectionnés. L’activation des outils et les réglages propres à chaque agent se gèrent dans ses paramètres. Les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+    agentScopeHint:
+      'Les modifications s’appliquent uniquement à cet agent. Les conversations existantes conservent leurs outils actuels.',
+    toolSecretsHint:
+      'Clés API, points de terminaison et fournisseurs utilisés par cet agent. Les connexions aux fournisseurs peuvent être partagées entre agents ; les comptes de connecteurs hébergés sont partagés par les agents utilisant le même compte Nous.',
+    openAgentSettings: 'Paramètres du profil',
+    openToolLibrary: 'Parcourir la bibliothèque d’outils',
+    remotePluginHint:
+      'Ouvrez ce profil sur son gateway pour gérer ses plugins. L’installation des plugins utilise le gateway connecté.',
+    showAllToolsets: (count: number) => `Afficher les ${count}`,
     tabSkills: 'Skills',
     tabToolsets: 'Outils',
     configuringProfile: 'Configuration de :',
@@ -2514,6 +2590,13 @@ const frBase = {
       emptyHint: 'Parcourez le catalogue ci-dessous pour installer un plugin vérifié en un clic.',
       loadFailed: "Impossible de charger les plugins de l'agent",
       toggleFailed: name => `Impossible de modifier l'état de ${name}`,
+      restartRequired: 'Redémarrage requis',
+      restartRequiredTip: 'Redémarrez Hermes pour que ce plugin prenne effet.',
+      restartRequiredToast: (name: string) => `${name} est activé. Redémarrez Hermes pour qu’il prenne effet.`,
+      restartRequiredBanner: (count: number, names: string) =>
+        count === 1
+          ? `${names} nécessite un redémarrage de Hermes pour prendre effet.`
+          : `${count} plugins nécessitent un redémarrage de Hermes pour prendre effet : ${names}.`,
       toolsetOn: (name: string, profile: string) => `Outils agent de ${name} activés pour ${profile}`,
       toolsetOff: (name: string, profile: string) => `Outils agent de ${name} désactivés pour ${profile}`,
       toolsetToggleFailed: (name: string) =>
@@ -2712,6 +2795,15 @@ const frBase = {
     commandCenter: 'Centre de commandes',
     appearance: 'Apparence',
     settings: 'Paramètres',
+    allAgents: 'Tous les agents',
+    agentLabel: 'Agent',
+    portalBilling: 'La facturation et les crédits sont gérés dans le portail',
+    status: 'État',
+    troubleshooting: 'Dépannage',
+    logs: 'Journaux',
+    thisDevice: 'Cet appareil',
+    activeChats: 'Discussions actives',
+    versionLabel: 'Version',
     changeTheme: 'Changer le thème',
     changeColorMode: 'Changer le mode couleur…',
     pets: {
@@ -2914,6 +3006,18 @@ const frBase = {
     }
   },
   messaging: {
+    sections: { setUp: 'Configuré', notSetUp: 'Non configuré' },
+    manage: 'Gérer',
+    setUp: 'Configurer',
+    filter: 'Filtrer',
+    filterShow: 'Afficher',
+    clearSearch: 'Effacer la recherche',
+    waitingChip: count => `${count} en attente`,
+    turnOn: name => `Activer ${name}`,
+    noChanges: 'Aucune modification à enregistrer',
+    emptyTitle: 'Aucune plateforme de messagerie trouvée',
+    emptyQuery: query => `Aucune plateforme ne correspond à « ${query} ».`,
+    emptyBody: 'Essayez une autre recherche ou un autre filtre.',
     catalog: {
       sectionTitle: 'Disponibles à installer',
       badges: { official: 'Officiel', verified: 'Vérifié' },
@@ -2972,6 +3076,8 @@ const frBase = {
     replaceValue: 'Remplacer la valeur actuelle',
     openDocs: 'Ouvrir la documentation',
     clearField: key => `Effacer ${key}`,
+    clearConfirmTitle: key => `Effacer ${key} ?`,
+    clearConfirmDesc: platform => `${platform} perd cette valeur enregistrée. Collez-la à nouveau pour la restaurer.`,
     addListEntry: 'Ajouter',
     removeListEntry: 'Retirer',
     listEntryPlaceholder: 'Saisir un identifiant',
@@ -3019,12 +3125,16 @@ const frBase = {
     relayLink: {
       title: 'Team Gateway',
       badge: 'Aucun jeton de bot requis',
-      intro: (platform: string) => `${platform} atteint cet agent via le bot Hermes partagé. Associez votre compte ${platform} et écrivez au bot pour parler à votre agent.`,
+      intro: (platform: string) =>
+        `${platform} atteint cet agent via le bot Hermes partagé. Associez votre compte ${platform} et écrivez au bot pour parler à votre agent.`,
       link: (platform: string) => `Associer ${platform}`,
       linkAnother: (platform: string) => `Associer un autre compte ${platform}`,
       linkedAccounts: 'Comptes associés',
       unlink: 'Dissocier',
       unlinkFailed: 'Impossible de dissocier ce compte',
+      unlinkConfirmTitle: 'Dissocier ce compte ?',
+      unlinkConfirmDesc: (account, platform) =>
+        `${account} ne pourra plus écrire à Hermes sur ${platform} tant qu’il n’est pas de nouveau associé.`,
       stepOpen: (platform: string) => `1. Scannez le code avec votre téléphone ou ouvrez le bot dans ${platform}.`,
       stepSend: '2. Envoyez ce message au bot depuis le compte à associer :',
       open: (platform: string) => `Ouvrir ${platform}`,
@@ -3040,7 +3150,8 @@ const frBase = {
       managedNote: (platform: string) => `Team Gateway assure la messagerie sur cette instance : le gateway désactive donc la connexion directe ${platform} à chaque démarrage. Pour l’utiliser en plus du relais, définissez GATEWAY_RELAY_ALLOW_DIRECT_PLATFORMS=true dans l’environnement du gateway (une connexion directe empêche l’instance de descendre à zéro et peut livrer les messages deux fois).`,
       managedIntro: 'Les comptes de cet agent se lient depuis Nous Portal.',
       openPortal: 'Lier des comptes dans Nous Portal',
-      noNewAccount: (platform: string) => `Le code n’est plus actif et aucun nouveau compte n’est apparu. Si votre compte ${platform} n’est pas listé, obtenez un nouveau code et réessayez.`
+      noNewAccount: (platform: string) =>
+        `Le code n’est plus actif et aucun nouveau compte n’est apparu. Si votre compte ${platform} n’est pas listé, obtenez un nouveau code et réessayez.`
     },
     telegramQr: {
       title: 'Choisissez comment connecter votre bot Telegram',
@@ -3727,6 +3838,7 @@ const frBase = {
     showMoreIn: (count, label) => `Afficher ${count} de plus dans ${label}`,
     loading: 'Chargement…',
     loadMore: 'Charger plus',
+    loadOlder: 'Charger plus anciens',
     loadCount: step => `Charger ${step} de plus`,
     messageCount: count => `${count} ${count === 1 ? 'message' : 'messages'}`,
     toolCallCount: count => `${count} ${count === 1 ? "appel d'outil" : "appels d'outil"}`,
@@ -3739,6 +3851,7 @@ const frBase = {
       copyId: "Copier l'ID",
       export: 'Exporter',
       branchFrom: 'Branche',
+      branchTag: branch => `branche ${branch}`,
       rename: 'Renommer',
       archive: 'Archiver',
       unarchive: 'Restaurer',
@@ -3747,6 +3860,8 @@ const frBase = {
       hideTabBar: "Masquer la barre d'onglets",
       openInNewTab: 'Ouvrir dans un nouvel onglet',
       openInSplit: 'Ouvrir en split',
+      alreadyOpen: 'Déjà ouvert',
+      openInNewTabAlreadyOpen: 'Ouvrir dans un nouvel onglet, indisponible, déjà ouvert',
       copyIdFailed: "Impossible de copier l'ID de session",
       sessionActions: 'Actions de session',
       sessionRunning: 'Session en cours',
@@ -3755,6 +3870,26 @@ const frBase = {
       finishedUnread: 'Terminée — non lue',
       backgroundRunning: 'Tâche en arrière-plan en cours',
       draftSession: 'Brouillon — aucun message envoyé',
+      statusWorking: 'En cours',
+      statusNeedsYou: 'Vous attend',
+      statusNeedsInput: 'Saisie requise',
+      statusDelegatingSimple: count => `${count} en cours`,
+      statusDelegatingAdvanced: count => `${count} ${count === 1 ? 'sous-agent' : 'sous-agents'}`,
+      statusBackgroundSimple: 'En cours',
+      statusBackgroundAdvanced: 'Tâche de fond',
+      popoverWorkingSimple: count => `Rédaction · ${count} ${count === 1 ? 'tâche' : 'tâches'} en cours`,
+      popoverWorkingAdvanced: count => `Rédaction · ${count} ${count === 1 ? 'sous-agent' : 'sous-agents'} en cours`,
+      popoverDelegatingSimple: count => `Finalisation · ${count} ${count === 1 ? 'tâche restante' : 'tâches restantes'}`,
+      popoverDelegatingAdvanced: count => `${count} ${count === 1 ? 'sous-agent' : 'sous-agents'} en cours`,
+      taskStatusRunning: 'En cours',
+      taskStatusDone: 'Terminé',
+      srDelegatingSimple: count => `réponse prête, ${count} ${count === 1 ? 'tâche encore' : 'tâches encore'} en cours`,
+      srDelegatingAdvanced: count => `réponse prête, ${count} ${count === 1 ? 'sous-agent encore' : 'sous-agents encore'} en cours`,
+      srAllTasksDoneSimple: 'toutes les tâches terminées',
+      srAllTasksDoneAdvanced: 'tous les sous-agents terminés',
+      rollupNeedsYou: count => `${count} vous attend`,
+      rollupWorking: count => `${count} en cours`,
+      rollupRunning: count => `${count} actif`,
       handoffOrigin: platform => `Transférée depuis ${platform}`,
       ownedByProfile: profile => `Profil : ${profile}`,
       renamed: 'Renommée',
@@ -3788,6 +3923,7 @@ const frBase = {
     markAllRead: 'Tout marquer comme lu'
   },
   composer: {
+    ...portalComposerCopy.fr,
     message: 'Message',
     switchingProfile: profile => `Passage à ${profile}…`,
     switchingProfileSlow: 'Connexion en cours. Les messages envoyés maintenant attendront et iront à cet agent.',
@@ -3796,6 +3932,7 @@ const frBase = {
     placeholderStarting: 'Démarrage de Hermes…',
     placeholderReconnecting: 'Reconnexion à Hermes…',
     placeholderFollowUp: 'Envoyer un suivi',
+    browseAllSessions: 'Parcourir toutes les sessions…',
     newSessionPlaceholders: [
       'Sur quoi travaillons-nous ?',
       'Donnez une tâche à Hermes',
@@ -3835,6 +3972,7 @@ const frBase = {
     stopDictation: 'Arrêter la dictée',
     transcribingDictation: 'Transcription de la dictée',
     voiceControls: 'Voix',
+    sessionControls: 'Contrôles de session',
     voiceEngine: 'Moteur de conversation vocale',
     voiceEngineChained: 'Reconnaissance vocale + voix Hermes',
     voiceEngineLive: 'GPT-Live (duplex intégral, délègue à Hermes)',
@@ -4022,6 +4160,8 @@ const frBase = {
     showStack: 'Afficher la pile d’état',
     agents: 'Agents',
     background: count => `${count} arrière-plan`,
+    backgroundTask: 'Tâche en arrière-plan',
+    subagent: 'Sous-agent',
     goalActive: 'Objectif actif',
     goalBlocked: 'Objectif bloqué',
     goalDone: 'Objectif terminé',
@@ -4031,6 +4171,7 @@ const frBase = {
     todos: (done, total) => `Tâches ${done}/${total}`,
     previousTodos: (done, total) => `Tâches précédentes ${done}/${total}`,
     running: 'En cours',
+    tasksRunning: count => `${count} tâche${count === 1 ? '' : 's'} en cours`,
     stop: 'Arrêter',
     dismiss: 'Rejeter',
     exit: code => `sortie ${code}`,
@@ -4170,6 +4311,10 @@ const frBase = {
       branchOffFrom: base => `Nouvelle branche à partir de ${base}`,
       switchTo: branch => `Basculer vers ${branch}`,
       switchFailed: branch => `Impossible de basculer vers ${branch}`,
+      branchInFolder: (branch, folder) => `${branch}, extraite dans ${folder}`,
+      sessionBranches: count => (count === 1 ? '1 branche' : `${count} branches`),
+      sessionBranchesTitle: 'Branches sur lesquelles travaille ce chat',
+      mainLane: 'Ce chat',
       worktrees: 'Worktrees'
     }
   },
@@ -4264,6 +4409,8 @@ const frBase = {
     openDownloadPage: 'Ouvrir la page de téléchargement',
     latestBody: 'Vous utilisez la dernière version.',
     latestBodyBackend: 'Le backend utilise la dernière version.',
+    latestBodyBackendTrack: track => `Le backend utilise la dernière version (${track}).`,
+    latestBodyBackendAhead: track => `Le backend est en avance sur la dernière version (${track}).`,
     allSetTitle: 'Tout est prêt',
     availableTitle: 'Nouvelle mise à jour disponible',
     availableBody: 'Une nouvelle version de Hermes est prête à être installée.',
@@ -4272,6 +4419,9 @@ const frBase = {
     availableBodyNoChangelog:
       "Une version plus récente est prête. Les notes de version ne sont pas disponibles pour ce type d'installation.",
     updateNow: 'Mettre à jour maintenant',
+    restartToUpdate: 'Redémarrer pour mettre à jour',
+    updateStagedReady: 'Mise à jour prête — redémarrer pour appliquer',
+    updatePreparingBackground: 'Préparation de la mise à jour en arrière-plan…',
     maybeLater: 'Peut-être plus tard',
     moreChanges: count =>
       `+ ${count} ${count === 1 ? 'changement supplémentaire inclus' : 'changements supplémentaires inclus'}.`,
@@ -4327,6 +4477,7 @@ const frBase = {
     changeLogOther: 'Autres améliorations',
     changeLogFallbackLabel: 'Dans cette mise à jour',
     changeLogFallbackItem: 'Améliorations et corrections',
+    wait: frUpdateWait,
     applyStatus: {
       preparing: 'Mise à jour du backend…',
       pulling: 'Mise à jour du backend…',
@@ -4367,7 +4518,8 @@ const frBase = {
     remoteSetupDesc:
       "Entrez l'URL du gateway. Hermes Desktop détectera s'il a besoin d'un jeton ou d'une connexion par navigateur.",
     remoteUrlTitle: 'URL du gateway',
-    remoteUrlDesc: "Utilisez l'URL de base du gateway Hermes, y compris https:// pour les connexions distantes.",
+    remoteUrlDesc:
+      "Utilisez l'URL de base du gateway Hermes, y compris https:// pour les connexions distantes.",
     remoteUrlPlaceholder: 'https://gateway.example.com/hermes',
     probing: "Détection de l'authentification du gateway...",
     probeError: "Impossible d'atteindre ce gateway Hermes.",
@@ -4414,6 +4566,18 @@ const frBase = {
     openLogs: 'Ouvrir les journaux'
   },
   onboarding: frOnboarding,
+  pageDescriptions: {
+    library: 'Images, fichiers et liens que vos agents ont créés ou enregistrés, réunis au même endroit.',
+    agent: 'Ce que cet agent sait faire, ce qu’il connaît et quand il travaille seul.',
+    providers:
+      'Les services d’IA sur lesquels s’appuient vos agents. Connectez-vous avec un compte ou ajoutez une clé.',
+    toolsKeys:
+      'Des clés qui permettent à vos agents d’utiliser des outils externes, comme la recherche web ou la voix.',
+    mainModel: 'Le modèle avec lequel commencent les nouvelles discussions, et l’intensité de sa réflexion.',
+    behavior: 'La façon dont vos agents vous parlent et ce qu’ils affichent dans une discussion.',
+    projectsDiscovery:
+      'Là où vos agents travaillent sur cet ordinateur, et les dossiers que Hermes examine pour trouver des projets.'
+  },
   freeTier: {
     providerRowTitle: 'Nous · offre gratuite',
     providerRowPitch: 'Connectez-vous avec un compte Nous pour débloquer davantage de modèles et outils.',
@@ -4573,9 +4737,12 @@ const frBase = {
       updateFailed: "Échec de la mise à jour de l'option du modèle",
       fastFailed: 'Échec de la mise à jour du mode rapide',
       daybreak: 'Daybreak',
-      daybreakFailed: 'Échec de la mise à jour de Daybreak'
+      daybreakFailed: 'Échec de la mise à jour de Daybreak',
+      extendedContext: (size: string) => `Contexte ${size}`
     },
     gatewayMenu: {
+      connectionLabel: 'Connexion',
+      inferenceLabel: 'Inférence',
       gateway: 'Gateway',
       connected: 'Connecté',
       connecting: 'Connexion',
@@ -4589,7 +4756,24 @@ const frBase = {
       connection: label => `Connexion : ${label}`,
       recentActivity: 'Activité récente',
       viewAllLogs: 'Voir tous les journaux →',
-      messagingPlatforms: 'Plateformes de messagerie'
+      messagingPlatforms: 'Plateformes de messagerie',
+      machineStatus: (machine, status) => `État de ${machine} : ${status}`,
+
+      address: 'Adresse',
+      deviceActions: device => `Détails et actions de l’appareil : ${device}`,
+      expandAgentsFor: device => `Développer les agents de ${device}`,
+      collapseAgentsFor: device => `Réduire les agents de ${device}`,
+      openInSettings: 'Ouvrir dans les réglages',
+      ordering: 'Ordre',
+      troubleshootConnection: 'Résoudre les problèmes de connexion',
+      viewActivity: 'Voir l’activité',
+      reconnectDevice: 'Reconnecter cet appareil',
+      checkAgain: 'Vérifier à nouveau',
+      switchToMachine: 'Passer à cette passerelle',
+      machineSettings: 'Passerelles',
+      restartTitle: 'Redémarrer la passerelle ?',
+      restartBody:
+        'Les réponses en cours sur cette passerelle s’arrêtent. Elle revient en quelques secondes et se reconnecte seule.'
     },
     approvalMode: {
       perProfile: 'Par profil',
@@ -4847,6 +5031,12 @@ const frBase = {
     advanced: {
       label: 'Avancé',
       description: 'Pour les développeurs. Terminal, fichiers, diffs, barre d’état et dispositions, selon vos réglages.'
+    },
+    actions: {
+      switchToAdvanced: 'Passer au mode Avancé',
+      switchToSimple: 'Passer au mode Simple',
+      currentlySimple: 'Mode Simple actif',
+      currentlyAdvanced: 'Mode Avancé actif'
     }
   },
   zones: {
@@ -4856,6 +5046,7 @@ const frBase = {
     hideStripTab: title => `Masquer ${title}`,
     zoneMenuLabel: title => `Options de zone pour ${title}`,
     lastTabKeptTitle: 'Le dernier onglet reste affiché',
+    resizePanes: 'Redimensionner les panneaux',
     lastTabKeptBody:
       "Cette zone doit conserver au moins un onglet visible. Affichez d'abord un autre onglet ou repliez toute la barre latérale.",
     toggleStripTab: title => `Afficher ou masquer l'onglet ${title}`,
@@ -4929,6 +5120,7 @@ const frBase = {
     thread: {
       loadingSession: 'Chargement de la session',
       showEarlier: 'Afficher les messages précédents',
+      showNewer: 'Afficher les messages plus récents',
       loadingResponse: 'Hermes charge une réponse',
       loadingLocalModel: model => `Chargement de ${model} en mémoire`,
       processingPrompt: "Traitement de l'invite",
@@ -4940,6 +5132,8 @@ const frBase = {
       thought: 'A réfléchi',
       thoughtBriefly: 'A réfléchi brièvement',
       thoughtFor: duration => `A réfléchi pendant ${duration}`,
+      worked: 'A travaillé',
+      workedFor: duration => `A travaillé pendant ${duration}`,
       turnDuration: duration => `Ce tour a duré ${duration}`,
       today: time => `Aujourd'hui, ${time}`,
       yesterday: time => `Hier, ${time}`,
@@ -4951,7 +5145,7 @@ const frBase = {
       dismissError: "Ignorer l'erreur",
       responseContinuing: 'Reprise en cours…',
       responseStopped: 'Réponse interrompue',
-      ...frErrorLayers,
+      ...frErrorCard,
       errorCodes: {
         ...frErrorCodes,
         auth: {
@@ -5073,7 +5267,7 @@ const frBase = {
         },
         free_tier_rate_limited: {
           title: 'Quota gratuit épuisé',
-          body: 'Il sera bientôt renouvelé. Connectez-vous avec un compte Nous gratuit pour obtenir un quota plus élevé.'
+          body: 'Connectez-vous ou inscrivez-vous sur Nous Portal pour continuer, ou connectez un autre fournisseur.'
         },
         free_tier_at_capacity: {
           title: 'Offre gratuite très sollicitée',
@@ -5137,6 +5331,7 @@ const frBase = {
       errorRetryScheduledCancel: 'Annuler',
       errorStartNewSession: 'Démarrer une nouvelle session',
       errorSwitchProvider: 'Changer de fournisseur',
+      errorConnectProvider: 'Utiliser un autre fournisseur',
       errorChooseModel: 'Choisir un modèle',
       errorCompressConversation: 'Compresser la conversation',
       errorCompressFailed: 'Impossible de compresser la conversation',
@@ -5144,7 +5339,7 @@ const frBase = {
       errorOpenHermesFolderFailed: "Impossible d'ouvrir le dossier Hermes",
       errorUpdateApiKey: 'Mettre à jour la clé API',
       errorSignInAgain: provider => `Se reconnecter à ${provider}`,
-      errorSignInFreeTier: 'Se connecter avec un compte Nous',
+      errorSignInFreeTier: 'Se connecter ou s’inscrire sur Nous Portal',
       errorOauthExpired: provider =>
         `Votre connexion à ${provider} a expiré ou a été révoquée. Reconnectez-vous pour continuer la conversation.`,
       errorOpenLogs: 'Ouvrir les journaux',
@@ -5160,8 +5355,15 @@ const frBase = {
       copyFullResponse: 'Copier la réponse complète',
       readAloudFullResponseHint: 'Maj+clic : lire la réponse complète',
       contentRefusedNotice: 'Ce message a été refusé par le filtre de sécurité du modèle — essayez une autre requête.',
+      failedTurnRetry: {
+        before: "Votre requête n'a pas été traitée. ",
+        action: 'Renvoyez-la',
+        after: " si vous voulez toujours que je l'exécute."
+      },
       editMessage: 'Modifier le message',
       expandMessage: 'Développer le message',
+      pinPrompts: 'Épingler les messages',
+      unpinPrompts: 'Désépingler les messages',
       scrollToBottom: 'Défiler vers le bas',
       stop: 'Arrêter',
       restorePrevious: 'Restaurer le point de contrôle précédent',
@@ -5243,6 +5445,7 @@ const frBase = {
       copyFile: 'Copier le fichier',
       copyPath: 'Copier le chemin',
       failedCalls: count => `${count} appel${count === 1 ? '' : 's'} d'outil en échec`,
+      notRecordedCalls: (count: number) => `${count} autre${count === 1 ? '' : 's'} appel${count === 1 ? '' : 's'} d'outil non enregistré${count === 1 ? '' : 's'}`,
       skillActivity: {
         loading: 'Chargement du skill',
         loaded: 'Skill chargé',
@@ -5269,6 +5472,12 @@ const frBase = {
       resultUnavailable: 'Résultat indisponible',
       resultInterrupted: 'Interrompu',
       memoryWriteNoted: 'Écriture en mémoire enregistrée',
+      previewSummary: size => `Aperçu (${size} au total)`,
+      previewSummaryUnknown: 'Aperçu affiché',
+      showAllOutput: 'Tout afficher',
+      loadingFullOutput: 'Chargement…',
+      loadFullOutputFailed: 'Impossible de charger la sortie complète',
+      retryLoadFullOutput: 'Réessayer',
       actions: {
         read: 'Lu',
         reading: 'Lecture en cours',
@@ -5459,11 +5668,17 @@ const frBase = {
   },
   desktop: {
     audioReadFailed: "Impossible de lire l'audio enregistré",
+    sessionOpenFailed: 'Impossible d’ouvrir cette session',
     sessionUnavailable: 'Session indisponible',
+    sessionOwnerConflictTitle: "Impossible d'ouvrir cette discussion",
+    sessionOwnerConflictBody:
+      "Une autre discussion avec le même identifiant est déjà ouverte. Fermez-la d'abord ou ouvrez cette discussion dans une nouvelle fenêtre.",
     createSessionFailed: 'Impossible de créer une nouvelle session',
     promptFailed: "Échec de l'invite",
     providerCredentialRequired: "Ajoutez un identifiant de fournisseur avant d'envoyer votre premier message.",
     emptySlashCommand: 'commande slash vide',
+    steerAttachmentsIgnoredBody:
+      'Le pilotage ne peut pas transporter de pièces jointes ; utilisez /queue ou envoyez-le après le tour.',
     desktopCommands: 'Commandes Desktop',
     skillCommandsAvailable: count => `${count} commandes de skill disponibles.`,
     warningLine: message => `avertissement : ${message}`,
@@ -5480,6 +5695,7 @@ const frBase = {
     setProfileFailed: 'Échec de la définition du profil',
     sttDisabled: 'La reconnaissance vocale est désactivée dans les paramètres.',
     stopFailed: "Échec de l'arrêt",
+    stopRetry: 'Réessayer',
     regenerateFailed: 'Échec de la régénération',
     editFailed: 'Échec de la modification',
     editTurnUnavailable:
@@ -5530,6 +5746,8 @@ const frBase = {
     openImage: "Ouvrir l'image",
     downloadImage: "Télécharger l'image",
     savingImage: "Enregistrement de l'image en cours",
+    previousImage: 'Image précédente',
+    nextImage: 'Image suivante',
     imagePreviewFailed: "Échec de l'aperçu de l'image",
     imageAttach: 'Image jointe',
     imageWriteFailed: "Échec de l'écriture de l'image sur le disque.",

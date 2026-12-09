@@ -12,7 +12,8 @@ def test_local_model_engines_are_not_bundled():
     names = _bundle_package_names()
 
     assert not [n for n in names if n.startswith(("llamacpp-", "whispercpp-"))]
-    assert {"node", "npm", "ffmpeg", "ripgrep", "python", "uv", "chromium", "git"} <= set(names)
+    # Chromium installs on first use of the browser tool since v1.0.0 (native.py _FIRST_USE_TOOLS).
+    assert {"node", "npm", "ffmpeg", "ripgrep", "python", "uv", "git"} <= set(names)
 
 
 def test_heavy_unused_extras_are_opted_out_and_the_agent_core_kept():

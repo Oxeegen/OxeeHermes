@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import type { DesktopUninstallSummary } from '@/global'
 import { I18nProvider, TRANSLATIONS, useI18n } from '@/i18n'
 import type { I18nContextValue } from '@/i18n'
+import { en } from '@/i18n/en'
+import { $shellChoice } from '@/store/shell-variant'
 
 import { UninstallSection } from './uninstall-section'
 
@@ -33,8 +35,13 @@ function summary(allowed: boolean): DesktopUninstallSummary {
   }
 }
 
+beforeEach((): void => {
+  $shellChoice.set(false)
+})
+
 afterEach((): void => {
   cleanup()
+  $shellChoice.set(null)
   vi.unstubAllGlobals()
 })
 
@@ -174,4 +181,31 @@ it('falls back to the English steps from an older main process that sends no kin
   })
   render(<UninstallSection />)
   expect(await screen.findByText('Quit the app and drag Oxee Hermes.app from /Applications to the Trash.')).toBeTruthy()
+})
+
+it('files the danger zone on the redesign card', async (): Promise<void> => {
+  $shellChoice.set(true)
+  vi.stubGlobal('hermesDesktop', {
+    uninstall: { summary: async (): Promise<DesktopUninstallSummary> => summary(true), run: vi.fn() }
+  })
+  const { container } = render(<UninstallSection />)
+
+  expect(await screen.findByText(en.settings.uninstallSection.uninstallHermes)).toBeTruthy()
+  expect(container.querySelector('.global-settings-card')?.textContent).toContain(
+    en.settings.uninstallSection.uninstallHermes
+  )
+})
+
+it('keeps classic’s max-width panel without a settings card', async (): Promise<void> => {
+  $shellChoice.set(false)
+  vi.stubGlobal('hermesDesktop', {
+    uninstall: { summary: async (): Promise<DesktopUninstallSummary> => summary(true), run: vi.fn() }
+  })
+  const { container } = render(<UninstallSection />)
+
+  expect(await screen.findByText(en.settings.uninstallSection.uninstallHermes)).toBeTruthy()
+  expect(container.querySelector('.global-settings-card')).toBeNull()
+  const panel = container.querySelector('.max-w-2xl')
+  expect(panel).toBeTruthy()
+  expect(panel?.textContent).toContain(en.settings.uninstallSection.dangerZone)
 })

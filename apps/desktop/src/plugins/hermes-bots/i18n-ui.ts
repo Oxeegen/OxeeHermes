@@ -84,3 +84,19 @@ export const uiFr: BotsUiMessages = {
   attachFailed: (file, member) => `Impossible de joindre ${file} pour ${member}`,
   titlePlaceholder: 'Tri des e-mails'
 }
+
+// The redesign calls a bot an agent and a session a chat (redesign-wording.ts); only the strings
+// that differ.
+export const uiRedesignEn: Partial<BotsUiMessages> = {
+  deleteBotPrefix: 'This will permanently delete the agent ',
+  newBotPalette: 'New Agent…',
+  chatNeverResetsMessage:
+    'Agent chats are one continuous conversation — compacting instead. For a throwaway chat with this agent, use Chats mode.'
+}
+
+export const uiRedesignFr: Partial<BotsUiMessages> = {
+  deleteBotPrefix: 'Cette action supprime définitivement l’agent ',
+  newBotPalette: 'Nouvel agent…',
+  chatNeverResetsMessage:
+    'La discussion d’un agent est une conversation continue : elle est compactée à la place. Pour une discussion jetable avec cet agent, utilisez le mode Discussions.'
+}

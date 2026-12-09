@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type CSSProperties, useEffect, useState } from 'react'
 
 /** The column physically at the window's left, under the titlebar: sessions, bots, browser… */
 const LEFT_COLUMN = '[data-tree-group][data-window-top="true"]'
@@ -88,4 +88,27 @@ export function useLeftDrawerGeometry(open: boolean): LeftDrawerGeometry {
   }, [open])
 
   return geometry
+}
+
+export interface LeftDrawerCluster {
+  className: string | undefined
+  style: CSSProperties | undefined
+}
+
+/**
+ * The classic titlebar's left cluster over the drawer: open, it spans the drawer (wordmark at the
+ * far left, toggle on the right edge) and stays a window drag handle; collapsed, the toggle is
+ * centred on the rail. Otherwise upstream's *fallback* placement.
+ */
+export function useLeftDrawerCluster(open: boolean, fallback: CSSProperties | undefined): LeftDrawerCluster {
+  const { right, toggleLeft } = useLeftDrawerGeometry(open)
+
+  if (right !== null) {
+    return {
+      className: 'justify-between [-webkit-app-region:drag]',
+      style: { width: `calc(${right}px - var(--titlebar-controls-left) - 0.375rem)` }
+    }
+  }
+
+  return { className: undefined, style: toggleLeft !== null ? { left: toggleLeft } : fallback }
 }

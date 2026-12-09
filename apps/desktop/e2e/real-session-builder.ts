@@ -84,7 +84,6 @@ export class RealSessionBuilder {
     createInterface({ input: this.child.stdout }).on('line', line => this.handleLine(line))
     createInterface({ input: this.child.stderr }).on('line', line => {
       this.stderr.push(line)
-
       if (this.stderr.length > 80) {this.stderr.shift()}
     })
     this.child.once('error', error => this.failAll(new Error(`real-session gateway failed to start: ${error.message}`)))
@@ -196,7 +195,6 @@ export class RealSessionBuilder {
 
     if (typeof frame.id === 'number') {
       const pending = this.pending.get(frame.id)
-
       if (!pending) {return}
       this.pending.delete(frame.id)
 
@@ -238,7 +236,6 @@ export class RealSessionBuilder {
   private failAll(error: Error): void {
     for (const pending of this.pending.values()) {pending.reject(error)}
     this.pending.clear()
-
     for (const waiter of this.eventWaiters) {waiter.reject(error)}
     this.eventWaiters.length = 0
   }
@@ -253,8 +250,6 @@ function readString(value: unknown, key: string): string | undefined {
 
 function requireString(value: unknown, key: string): string {
   const candidate = readString(value, key)
-
   if (!candidate) {throw new Error(`Gateway response omitted required ${key}: ${JSON.stringify(value)}`)}
-
   return candidate
 }

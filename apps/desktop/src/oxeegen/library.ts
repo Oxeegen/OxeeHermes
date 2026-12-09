@@ -13,7 +13,7 @@ import { useStore } from '@nanostores/react'
 import { atom } from 'nanostores'
 import { useMemo } from 'react'
 
-import type { CatalogEntry, CatalogKind } from '@/app/capabilities/catalog/catalog-data'
+import { type CatalogEntry, type CatalogKind, searchText } from '@/app/capabilities/catalog/catalog-data'
 import { useI18n } from '@/i18n'
 import { readJson, writeJson } from '@/lib/storage'
 import { $desktopVersion } from '@/store/updates'
@@ -125,10 +125,11 @@ export function libraryEntries(
     .filter(item => meetsMinimum(appVersion, item.min_app_version))
     .map(item => {
       const keywords = Object.values(item.keywords ?? {}).flat()
+      const name = pickLocalized(item.title, lang) || item.id
 
       return {
         id: `oxeegen:${item.id}`,
-        name: pickLocalized(item.title, lang) || item.id,
+        name,
         description: pickLocalized(item.description, lang),
         overview: '',
         category: item.tags[0] || 'oxeegen',
@@ -154,7 +155,10 @@ export function libraryEntries(
         search: [item.id, ...Object.values(item.title), ...Object.values(item.description), ...item.tags, ...keywords, LIBRARY_SOURCE]
           .filter(Boolean)
           .join(' ')
-          .toLowerCase()
+          .toLowerCase(),
+        // The ranker's name and metadata tiers (catalog-data.ts).
+        searchNames: [...new Set([searchText(name), searchText(item.id)])],
+        searchMetadata: searchText([...item.tags, ...keywords, item.author].filter(Boolean).join(' '))
       }
     })
 }

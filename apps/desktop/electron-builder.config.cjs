@@ -129,7 +129,10 @@ module.exports = {
   directories: {
     output: 'release'
   },
-  files: ['dist/**', 'assets/**', 'public/**', 'package.json'],
+  // Vite copies public/** into dist/** during the renderer build, extraResources
+  // ships assets/icon.ico to resources/icon.ico, and all other assets/ files
+  // are read from the source tree at packaging time, never from app.asar.
+  files: ['dist/**', 'package.json'],
   beforeBuild: channelRequest ? async () => {
     await require(path.join(__dirname, 'scripts/before-build.mjs')).default()
     stageChannelManifest(__dirname, channelRequest)
@@ -272,6 +275,7 @@ module.exports = {
       { from: 'scripts/oxeegen-delta-swap.ps1', to: 'oxeegen-delta-swap.ps1' },
       // The .msi writes the administrator's region and key with it (scripts/oxeegen-msi-project.mjs).
       { from: 'scripts/oxeegen-machine-config.ps1', to: 'oxeegen-machine-config.ps1' },
+      { from: 'scripts/stage-msix-update.ps1', to: 'stage-msix-update.ps1' },
       ...(autoUpdateFeed ? [{ from: 'build/Update.appinstaller', to: 'Update.appinstaller' }] : [])
     ],
     ...windowsSigning()
@@ -419,6 +423,7 @@ function isMachO(file) {
   return MACHO_MAGICS.has(buf.readUInt32BE(0))
 }
 
+/** @returns {Pick<import("app-builder-lib").WindowsConfiguration, 'sign'>} */
 function windowsSigning() {
   if (!process.env.AZURE_SIGN_ENDPOINT || !process.env.AZURE_CLIENT_ID) {
     return {}
