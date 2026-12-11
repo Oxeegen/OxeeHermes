@@ -190,6 +190,16 @@ it('toggles the rail from the wing badge, which names and announces its state', 
   expect(screen.getByRole('button', { name: 'Collapse sidebar' }).getAttribute('aria-expanded')).toBe('true')
 })
 
+// Oxee Hermes: branding — the rail badge is the Oxee mark, not the Hermes wing.
+it('wears the Oxee mark on the rail badge', () => {
+  mount('/')
+  const badge = screen.getByRole('button', { name: 'Collapse sidebar' })
+  const mark = badge.querySelector('img')
+
+  expect(mark?.getAttribute('src')).toMatch(/oxee-mark\.png$/)
+  expect(badge.querySelector('.portal-nav-wing-glyph:not(img)')).toBeNull()
+})
+
 it('leaves the wing badge decorative in compact, where there is no remembered width to open', () => {
   $widthClass.set('compact')
   globalThis.document.documentElement.setAttribute('data-renderer-animations-paused', 'true')

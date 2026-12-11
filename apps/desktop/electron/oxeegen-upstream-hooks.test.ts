@@ -32,6 +32,8 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/app/messaging/platform-copy.ts', needs: ['oxeeTextNow(field.prompt)', 'oxeeTextNow(PLATFORM_INTRO[platform.id] || platform.description)'], why: 'messaging setup copy in the UI language' },
   { file: 'apps/desktop/src/app/discovery/make-it-yours.tsx', needs: ['const ownsArtwork = themeName === PORTAL_SKIN_NAME'], why: 'the Portal artworks follow the Portal skin, not the (Oxeegen) default' },
   { file: 'apps/desktop/src/app/settings/settings-home.tsx', needs: ['oxeegenSettingsHome<HomeRow, HomeSection>(sections, locale, openTab)'], why: 'redesign Settings home: Oxeegen page first, hidden destinations gone' },
+  { file: 'apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx', needs: ["import oxeeMark from '@/oxeegen/oxee-mark.png'", 'className="portal-nav-wing-glyph oxee-nav-mark"'], why: 'redesign rail badge: the Oxee mark, not the Hermes wing' },
+  { file: 'apps/desktop/src/oxeegen/oxeegen.css', needs: [".portal-nav-wing-badge:has(.oxee-nav-mark)"], why: 'the transparent Oxee mark outranks the upstream purple badge tile whatever the sheet order' },
   { file: 'apps/desktop/src/app/settings/index.tsx', needs: ['<SettingsPageWithSideNav'], why: 'every redesign Settings page keeps the destinations on its left' },
   { file: 'apps/desktop/src/app/settings/settings-home.tsx', needs: ['export function useSettingsHomeSections'], why: 'the side menu lists the same destinations as the home' },
   { file: 'apps/desktop/src/app/agent-settings/index.tsx', needs: ['<AgentPageWithSideNav go={go} owner={owner}>'], why: 'an agent settings page keeps the agent settings menu on its left' },
@@ -91,7 +93,7 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/store/shared-metrics.ts', needs: ['export function sharedMetricsOfferPending(_consent'], why: 'no metrics offer to Nous' },
   { file: 'apps/desktop/src/app/settings/config-settings.tsx', needs: ['showSharedMetrics: false'], why: 'no Nous sharing panel' },
   { file: 'apps/desktop/src/app/contrib/hooks/use-first-run-onboarding.ts', needs: ['|| !OXEEGEN_FIRST_RUN_CHAT'], why: 'first launch opens the region + key form, not the onboarding chat' },
-  { file: 'apps/desktop/src/lib/boot-failure.ts', needs: ["wordmark.textContent = 'OXEE HERMES'", 'notice.append(wordmark, alert, actions)'], why: 'boot failure notice headed by the wordmark, not the Hermes wing' },
+  { file: 'apps/desktop/src/lib/boot-failure.ts', needs: ["import wingUrl from '../oxeegen/oxee-mark.png?inline'", 'backgroundImage: `url("${wingUrl}")`'], why: 'boot failure notice headed by the Oxee mark, not the Hermes wing' },
   { file: 'apps/desktop/electron/main-window-lifecycle.ts', needs: ['deps.handleDeepLink(`${deps.deepLinkSchemes[0]}://close-preview`)'], why: '--close-preview uses the oxee-hermes:// scheme' },
   { file: 'scripts/bundles/native.py', needs: ['# Oxeegen: no uv cache, so no uv-cache.hpkg to pack', 'and payload_cache.is_dir():'], why: 'no uv cache in the payload' },
   // New browser tab

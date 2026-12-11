@@ -1,5 +1,8 @@
 import { PORTAL_SHELL_RELEASE_ENABLED } from '@hermes/shared/portal-shell-flag'
-import collapseBold from '@nous-research/ui/fonts/Collapse-Bold.woff2?url'
+
+// Inlined: the notice shows when renderer assets may not load, so the mark cannot be a second request.
+// Oxee Hermes: the Oxee mark in place of the Hermes wing.
+import wingUrl from '../oxeegen/oxee-mark.png?inline'
 
 import { isTransparentWindow } from './transparent-windows'
 const SHELL_CHOICE_KEY = 'hermes.desktop.agentShell.v1'
@@ -52,18 +55,39 @@ export function readBootPalette(): BootPalette | null {
   }
 }
 
-async function loadWordmarkFont(): Promise<void> {
-  if (typeof FontFace === 'undefined' || !document.fonts) {
-    return
-  }
+/** The brand wing, as `.brand-wing` (styles.css) draws it: restated inline because that
+ *  stylesheet may be what failed to load. The drawing is optional: a mask that fails to
+ *  load paints nothing, and the notice below it stands on its own. */
+function brandWing(): HTMLElement {
+  const wing = document.createElement('div')
+  wing.setAttribute('aria-hidden', 'true')
+  Object.assign(wing.style, {
+    aspectRatio: '1008.72 / 433.61',
+    color: '#0000f2',
+    flexShrink: '0',
+    isolation: 'isolate',
+    margin: '0 0 24px',
+    position: 'relative',
+    width: 'min(48rem, 100%, 80vh)'
+  })
 
-  try {
-    const face = new FontFace('Collapse', `url("${collapseBold}")`, { weight: '700', display: 'swap' })
-    document.fonts.add(face)
-    await face.load()
-  } catch {
-    // The font is optional: a failed request must leave the system lettering usable.
-  }
+  // Oxee Hermes: the mark as shipped, the favicon PNG itself (transparent, no recolouring).
+  const drawing = document.createElement('div')
+  Object.assign(drawing.style, {
+    aspectRatio: '1',
+    backgroundImage: `url("${wingUrl}")`,
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    backgroundSize: 'contain',
+    left: '48.262%',
+    position: 'absolute',
+    top: '45.957%',
+    translate: '-50% -50%',
+    width: '50.142%'
+  })
+  wing.append(drawing)
+
+  return wing
 }
 
 // Keep this independent of the app graph: its JavaScript or CSS may have failed to load.
@@ -105,20 +129,6 @@ export function showBootFailure(
     minHeight: '100vh',
     padding: '24px',
     textAlign: 'center'
-  })
-
-  const wordmark = document.createElement('p')
-  wordmark.textContent = 'OXEE HERMES'
-  wordmark.setAttribute('aria-hidden', 'true')
-  Object.assign(wordmark.style, {
-    color: palette?.accent ?? 'currentColor',
-    fontFamily: 'Collapse, system-ui, sans-serif',
-    fontSize: 'clamp(2.5rem, 9vw, 6rem)',
-    fontWeight: '700',
-    letterSpacing: '0.08em',
-    lineHeight: '0.9',
-    margin: '0 0 24px',
-    textTransform: 'uppercase'
   })
 
   // English is intentional: i18n lives in the app graph that failed to load.
@@ -172,7 +182,6 @@ export function showBootFailure(
   const alert = document.createElement('div')
   alert.setAttribute('role', 'alert')
   alert.append(heading, message)
-  notice.append(wordmark, alert, actions)
+  notice.append(brandWing(), alert, actions)
   root.append(notice)
-  void loadWordmarkFont()
 }
