@@ -1617,6 +1617,8 @@ export interface DesktopConnectionProbeResult {
   baseUrl: string
   reachable: boolean
   authMode: 'oauth' | 'token' | 'unknown'
+  /** Oxee Hermes: the gateway accepts a session token, also when it is gated (session-token provider). */
+  tokenAccepted?: boolean
   providers: DesktopAuthProvider[]
   version: string | null
   error: string | null

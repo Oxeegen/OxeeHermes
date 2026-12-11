@@ -44,6 +44,8 @@ export interface RemoteSetup {
   payload: DesktopConnectionConfigInput
   probeStatus: ProbeStatus
   authResolved: boolean
+  /** The user picks the auth: always in the registry, and where the gateway takes both. */
+  authChoice: boolean
   providerLabel: string
   isPassword: boolean
   signingIn: boolean
@@ -82,6 +84,8 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
 
   const url = coerceRemoteUrlScheme(credentials.url)
   const manualAuth = host === 'registry'
+  // Oxee Hermes: the auth the user picked, kept over the probe's while the URL stays the same.
+  const pickedAuth = useRef<AuthMode | null>(null)
   const probeEnabled = enabled && (!manualAuth || credentials.authMode === 'oauth')
   const notify = (notice: NotificationInput): void => callbacks.current.onNotice?.(notice)
 
@@ -96,13 +100,21 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
     onResult: (result: DesktopConnectionProbeResult): void => {
       connectionTest.invalidateTest()
 
-      if (!manualAuth && result.reachable && result.authMode !== 'unknown') {
-        const authMode = result.authMode
-        setCredentials(current => ({
-          ...current,
-          authMode,
-          oauthConnected: authMode === 'oauth' && current.oauthConnected
-        }))
+      const probed = result.authMode
+
+      if (!manualAuth && result.reachable && probed !== 'unknown') {
+        setCredentials(current => {
+          // A gateway that takes a session token beside its sign-in keeps the token the user
+          // picked, or the one already saved for it.
+          const keepsToken =
+            probed === 'oauth' &&
+            result.tokenAccepted === true &&
+            (pickedAuth.current === 'token' ||
+              (pickedAuth.current === null && current.authMode === 'token' && current.tokenSet))
+          const authMode: AuthMode = keepsToken ? 'token' : probed
+
+          return { ...current, authMode, oauthConnected: authMode === 'oauth' && current.oauthConnected }
+        })
       }
     }
   })
@@ -115,6 +127,8 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
   }
 
   const { isPassword, providerLabel } = deriveRemoteAuthProviderShape(probe?.providers, t.boot.failure.identityProvider)
+
+  const authChoice = manualAuth || (probe?.authMode === 'oauth' && probe.tokenAccepted === true)
 
   const authResolved =
     manualAuth ||
@@ -163,12 +177,14 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
   }
 
   const reset = (saved?: Partial<RemoteCredentials>): void => {
+    pickedAuth.current = null
     invalidateTarget()
     setCredentials(credentialsFrom(saved))
     setRevision(value => value + 1)
   }
 
   const setUrl = (value: string): void => {
+    pickedAuth.current = null
     invalidateTarget()
     setCredentials(current => ({ ...current, url: value, oauthConnected: false, tokenSet: false, tokenPreview: null }))
     setRevision(value => value + 1)
@@ -180,6 +196,7 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
   }
 
   const setAuthMode = (authMode: AuthMode): void => {
+    pickedAuth.current = authMode
     invalidateTarget()
     setCredentials(current => ({ ...current, authMode, oauthConnected: false }))
     setRevision(value => value + 1)
@@ -191,6 +208,7 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
     payload,
     probeStatus,
     authResolved,
+    authChoice,
     providerLabel,
     isPassword,
     signingIn: oauth.signingIn,

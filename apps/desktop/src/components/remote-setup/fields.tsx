@@ -91,7 +91,7 @@ export function RemoteSetupFields({
           {copy.probeError}
         </div>
       ) : null}
-      {registry && !urlOnly ? (
+      {setup.authChoice && !urlOnly ? (
         <Field stacked={false} title={g.authTitle}>
           <div className="flex gap-2">
             {(['token', 'oauth'] as const).map(mode => (

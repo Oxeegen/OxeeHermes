@@ -27,6 +27,61 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'hermesDesktop')
 })
 
+describe('a gated gateway that also takes a session token', () => {
+  const gated = (tokenAccepted: boolean): DesktopConnectionProbeResult => ({
+    ...probeResult('oauth', 'gw'),
+    tokenAccepted
+  })
+
+  async function settle(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500)
+    })
+  }
+
+  it('offers the token beside the sign-in, and keeps the token the user picks', async () => {
+    const probeConnectionConfig = vi.fn().mockResolvedValue(gated(true))
+    Object.defineProperty(window, 'hermesDesktop', { configurable: true, value: { probeConnectionConfig } })
+    const { result } = renderHook(() => useRemoteSetup({ host: 'settings' }))
+
+    act(() => result.current.setUrl('https://gw.example'))
+    await settle()
+    expect(result.current.authChoice).toBe(true)
+    expect(result.current.credentials.authMode).toBe('oauth')
+
+    act(() => result.current.setAuthMode('token'))
+    act(() => result.current.setToken('deploy-token'))
+    await settle()
+
+    expect(result.current.credentials.authMode).toBe('token')
+    expect(result.current.payload).toMatchObject({ remoteAuthMode: 'token', remoteToken: 'deploy-token' })
+    expect(result.current.canCommit).toBe(true)
+  })
+
+  it('keeps the token already saved for the gateway', async () => {
+    const probeConnectionConfig = vi.fn().mockResolvedValue(gated(true))
+    Object.defineProperty(window, 'hermesDesktop', { configurable: true, value: { probeConnectionConfig } })
+    const { result } = renderHook(() => useRemoteSetup({ host: 'settings' }))
+
+    act(() => result.current.reset({ url: 'https://gw.example', authMode: 'token', tokenSet: true }))
+    await settle()
+
+    expect(result.current.credentials.authMode).toBe('token')
+  })
+
+  it('offers only the sign-in when the gateway takes no token', async () => {
+    const probeConnectionConfig = vi.fn().mockResolvedValue(gated(false))
+    Object.defineProperty(window, 'hermesDesktop', { configurable: true, value: { probeConnectionConfig } })
+    const { result } = renderHook(() => useRemoteSetup({ host: 'settings' }))
+
+    act(() => result.current.reset({ url: 'https://gw.example', authMode: 'token', tokenSet: true }))
+    await settle()
+
+    expect(result.current.authChoice).toBe(false)
+    expect(result.current.credentials.authMode).toBe('oauth')
+  })
+})
+
 describe('remote setup owner', () => {
   it.each<RemoteSetupHost>(['first-run', 'settings', 'registry'])(
     'rejects stale probe results in %s despite fresh host callbacks',

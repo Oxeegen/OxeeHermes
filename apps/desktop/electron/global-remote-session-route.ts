@@ -164,10 +164,18 @@ export async function probeRemoteAuthMode(rawUrl: string, fetchPublicJson: Fetch
     }
   }
 
+  // Oxee Hermes: a gated gateway may also accept a deployment session token (the session-token
+  // provider). It has no sign-in flow, so /api/auth/providers leaves it out; /api/status lists
+  // every provider, so the form can offer the token beside the sign-in.
+  const statusProviders: unknown[] = Array.isArray((status as any)?.auth_providers)
+    ? (status as any).auth_providers
+    : []
+
   return {
     baseUrl,
     reachable: true,
     authMode: authRequired ? 'oauth' : 'token',
+    tokenAccepted: !authRequired || statusProviders.includes('session-token'),
     providers,
     version: status?.version || null,
     error: null
