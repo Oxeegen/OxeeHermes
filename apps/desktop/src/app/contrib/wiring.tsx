@@ -34,6 +34,7 @@ import { type ChatMessage, chatMessageText } from '@/lib/chat-messages'
 import { isMessagingSource } from '@/lib/session-source'
 import { activateWakeIndicator } from '@/lib/wake-indicator'
 import { playWakeSound } from '@/lib/wake-sound'
+import { PortalThemeToggle } from '@/oxeegen/theme-toggle'
 import { clearAgentPluginRestartsForConnectionSwitch } from '@/store/agent-plugin-restart'
 import { $billingSettingsRequest } from '@/store/billing-block'
 import { $desktopBoot } from '@/store/boot'
@@ -125,7 +126,6 @@ import {
   WebhooksView
 } from '../page-views'
 import { PetGenerateOverlay } from '../pet-generate/pet-generate-overlay'
-import { PortalFreeTierSignIn } from '../redesign/portal-free-tier-sign-in'
 import { PortalStatusBar } from '../redesign/portal-status-bar'
 import { FileActionDialogs } from '../right-sidebar/file-actions'
 import { RemoteFolderPicker } from '../right-sidebar/files/remote-picker'
@@ -278,7 +278,8 @@ function useStatusbarSurfaces(
             <>
               <NotificationBell />
               <NewVersionNotice />
-              <PortalFreeTierSignIn />
+              {/* Oxee Hermes: the light/dark switch in place of the free-tier sign-in (no Nous free tier). */}
+              <PortalThemeToggle />
               <PortalStatusBarSource
                 actions={actions}
                 agentsOpen={agentsOpen}

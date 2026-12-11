@@ -289,6 +289,12 @@
   transform: none;
 }
 
+/* The rail-foot theme toggle (theme-toggle.tsx): Lucide's contrast glyph ships its half-disc
+   unfilled; fill only that path, the circle keeps its outline. */
+:root[data-shell='portal'] .portal-nav-theme-glyph svg path {
+  fill: currentColor;
+}
+
 /* Settings pages beside the list of Settings destinations (settings-side-nav.tsx), the agent
    Settings tab's two columns: the sub-nav in the page inset, then the page. In global Settings the
    split takes the column's height and each side scrolls on its own, as the page did alone: the

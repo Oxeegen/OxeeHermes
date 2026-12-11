@@ -34,6 +34,7 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/app/settings/settings-home.tsx', needs: ['oxeegenSettingsHome<HomeRow, HomeSection>(sections, locale, openTab)'], why: 'redesign Settings home: Oxeegen page first, hidden destinations gone' },
   { file: 'apps/desktop/src/app/chat/sidebar/simplified-global-nav.tsx', needs: ["import oxeeMark from '@/oxeegen/oxee-mark.png'", 'className="portal-nav-wing-glyph oxee-nav-mark"'], why: 'redesign rail badge: the Oxee mark, not the Hermes wing' },
   { file: 'apps/desktop/src/lib/pixel-icon-registry.ts', needs: ["export { PIXEL_ICONS, type PixelIconName } from '@/oxeegen/smooth-icons'"], why: 'smooth Lucide icons in place of Pixelarticons' },
+  { file: 'apps/desktop/src/app/contrib/wiring.tsx', needs: ['<PortalThemeToggle />'], why: 'rail-foot light/dark switch in place of the free-tier sign-in' },
   { file: 'apps/desktop/src/themes/context.tsx', needs: ['OXEEGEN_DEFAULT_THEME_MODE'], why: 'baseline: a fresh profile opens light' },
   { file: 'apps/desktop/index.html', needs: ["bg = '#fcfcfb'"], why: 'the first paint matches the light default' },
   { file: 'apps/desktop/src/store/portal-density.ts', needs: ['OXEEGEN_DEFAULT_PORTAL_DENSITY'], why: 'baseline: compact spacing' },
