@@ -1378,7 +1378,8 @@ agent:
   #   reasoning_effort:
   #     enabled: true
   #     effort: thinking
-  reasoning_effort: "medium"
+  # Oxee Hermes: Max, the shipped default (hermes_cli/config_defaults.py); this file seeds config.yaml.
+  reasoning_effort: "max"
   
   # Per-model reasoning effort overrides (optional dict)
   # Key: any sensible model spelling works (exact, dots↔dashes interchangeable,
@@ -1799,7 +1800,8 @@ stt:
     # no_speech_prob_threshold: 0.6  # drop a segment only if no_speech_prob > this...
     # logprob_threshold: -1.0       # ...AND avg_logprob < this (both must hit — quiet real speech survives)
     # unload_after_idle_seconds: 0  # 0=never unload (default); e.g. 300 releases the model after 5min idle (frees VRAM on GPU; next voice message reloads it)
-  language: "en"               # Global hint; a nonempty provider language wins. Blank falls back to HERMES_LOCAL_STT_LANGUAGE, then auto-detect.
+  # Oxee Hermes: "system" (the OS language), the shipped default; "en", "fr", ... pin one.
+  language: "system"           # Global hint; a nonempty provider language wins. Blank falls back to HERMES_LOCAL_STT_LANGUAGE, then auto-detect.
   # groq:
   #   model: "whisper-large-v3-turbo"
   #   language: ""             # blank inherits stt.language, then HERMES_LOCAL_STT_LANGUAGE

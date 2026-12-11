@@ -46,6 +46,8 @@ CONFIG = {
 EXPECTED = {
     ("agent.max_turns", "custom"), ("approvals.mode", "former_default"), ("compression.enabled", "custom"),
     ("display.personality", "custom"), ("providers", "custom"),
+    # Oxee Hermes: reasoning blocks are off by default, so showing them is a custom choice.
+    ("display.show_reasoning", "custom"),
 }
 
 
