@@ -118,16 +118,9 @@ describe('shell-aware icons', () => {
 
     expect(filled.dataset.pixelIcon).toBe('star-filled')
     expect(outline.dataset.pixelIcon).toBe('star')
-    expect(filled.innerHTML).not.toBe(outline.innerHTML)
-
-    // The solid twin fills the outline star's silhouette: the top tip (a 2×2
-    // cap at x11–13) and the full-width arms (x1–23 at y7–11) are present, so
-    // the glyph reads as a balanced star rather than the old rect blob
-    // (#HADESK-579).
-    const solid = filled.querySelector('path')?.getAttribute('d') ?? ''
-
-    expect(solid).toContain('M11 1h2v2h-2Z')
-    expect(solid).toContain('M1 7h22v4H1Z')
+    // Oxee Hermes: Lucide strokes (oxeegen/smooth-icons.ts); the solid twin is the outline glyph filled.
+    expect(filled.getAttribute('fill')).toBe('currentColor')
+    expect(outline.getAttribute('fill')).not.toBe('currentColor')
   })
 
   it('gives bookmark and zap their own filled pixel glyphs, leaving the base aliases hollow', () => {
@@ -148,13 +141,9 @@ describe('shell-aware icons', () => {
     expect(zapFilled.dataset.pixelIcon).toBe('zap-filled')
     expect(zap.dataset.pixelIcon).toBe('zap')
 
-    // Different geometry, not merely a different class: the filled twins are solid.
-    expect(bookmarkFilled.innerHTML).not.toBe(bookmark.innerHTML)
-    expect(zapFilled.innerHTML).not.toBe(zap.innerHTML)
-    expect(bookmarkFilled.querySelector('path')?.getAttribute('d')).not.toBe(
-      bookmark.querySelector('path')?.getAttribute('d')
-    )
-    expect(zapFilled.querySelector('path')?.getAttribute('d')).not.toBe(zap.querySelector('path')?.getAttribute('d'))
+    // Oxee Hermes: Lucide strokes (oxeegen/smooth-icons.ts); the filled twins are the outline glyphs filled.
+    expect([bookmarkFilled, zapFilled].map(svg => svg.getAttribute('fill'))).toEqual(['currentColor', 'currentColor'])
+    expect([bookmark, zap].map(svg => svg.getAttribute('fill'))).not.toContain('currentColor')
   })
 
   it('swaps Tabler aliases with the shell and carries size through', () => {

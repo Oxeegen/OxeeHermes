@@ -444,8 +444,9 @@ describe('the catalog owns favorite models', () => {
 
     expect(favorite.dataset.pixelIcon).toBe('star-filled')
     expect(plain.dataset.pixelIcon).toBe('star')
-    // Different geometry, not merely a different class: the favorite is solid.
-    expect(favorite.querySelector('path')?.getAttribute('d')).not.toBe(plain.querySelector('path')?.getAttribute('d'))
+    // Oxee Hermes: Lucide strokes (oxeegen/smooth-icons.ts); the favorite is the outline star filled.
+    expect(favorite.getAttribute('fill')).toBe('currentColor')
+    expect(plain.getAttribute('fill')).not.toBe('currentColor')
   })
 
   it('names each provider once over its favorites when the section mixes providers', async () => {

@@ -140,12 +140,9 @@ describe('the portal favorite star', () => {
     expect(favorite.querySelector('svg')?.dataset.pixelIcon).toBe('star-filled')
     expect(plain.querySelector('svg')?.dataset.pixelIcon).toBe('star')
 
-    // Filled, not merely re-classed: the solid twin is its own geometry.
-    const solid = favorite.querySelector('path')?.getAttribute('d')
-    const hollow = plain.querySelector('path')?.getAttribute('d')
-
-    expect(solid).toBeTruthy()
-    expect(solid).not.toBe(hollow)
+    // Oxee Hermes: Lucide strokes (oxeegen/smooth-icons.ts); the solid twin is the outline star filled.
+    expect(favorite.querySelector('svg')?.getAttribute('fill')).toBe('currentColor')
+    expect(plain.querySelector('svg')?.getAttribute('fill')).not.toBe('currentColor')
   })
 
   it('toggles the favorite and the star’s accessible state on click', async () => {
