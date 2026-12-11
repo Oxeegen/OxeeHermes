@@ -69,7 +69,8 @@ describe('Appearance overview text size', () => {
 
       expect($chatTextScale.get()).toBe(value)
       expect(segment(row, value).getAttribute('aria-pressed')).toBe('true')
-      expect(localStorage.getItem(STORAGE_KEY)).toBe(value === 110 ? null : String(value))
+      // Oxee Hermes: 100% is the stock default (oxeegen/appearance-defaults.ts), so it stores nothing.
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(value === 100 ? null : String(value))
     }
   })
 

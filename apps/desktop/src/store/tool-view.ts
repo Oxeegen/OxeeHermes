@@ -1,7 +1,8 @@
 import { atom, computed, onStop, type ReadableAtom } from 'nanostores'
 
 import { persistStore } from '@/lib/persist-store'
-import { persistBoolean, storedBoolean } from '@/lib/storage'
+import { chosenBoolean, persistBoolean, storedBoolean } from '@/lib/storage'
+import { OXEEGEN_HIDE_CODE_DIFFS } from '@/oxeegen/appearance-defaults'
 import { modeBound } from '@/store/interface-mode'
 
 export type ToolViewMode = 'product' | 'technical'
@@ -57,7 +58,8 @@ const $toolViewModePref = atom<ToolViewMode>(
   storedBoolean(TOOL_VIEW_TECHNICAL_STORAGE_KEY, false) ? 'technical' : 'product'
 )
 
-const $hideCodeDiffsPref = atom(storedBoolean(HIDE_CODE_DIFFS_STORAGE_KEY, false))
+// Oxee Hermes: on by default (oxeegen/appearance-defaults.ts); a client that only stored the old default follows.
+const $hideCodeDiffsPref = atom(chosenBoolean(HIDE_CODE_DIFFS_STORAGE_KEY, OXEEGEN_HIDE_CODE_DIFFS))
 
 export const $toolViewMode = modeBound('toolViewMode', $toolViewModePref, mode => $toolViewModePref.set(mode))
 export const $hideCodeDiffs = modeBound('hideCodeDiffs', $hideCodeDiffsPref, hidden => $hideCodeDiffsPref.set(hidden))
@@ -73,7 +75,7 @@ persistStore(
 persistStore(
   $hideCodeDiffsPref,
   (hidden, options) => persistBoolean(HIDE_CODE_DIFFS_STORAGE_KEY, hidden, options),
-  false
+  OXEEGEN_HIDE_CODE_DIFFS
 )
 $toolDisclosureStates.subscribe(persistToolDisclosureStates)
 

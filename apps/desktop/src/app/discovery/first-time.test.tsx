@@ -344,17 +344,18 @@ describe('the first-time splash in the shell', () => {
     expect($portalAccent.get()).toBe('cyan')
 
     const mode = screen.getByRole('group', { name: en.settings.appearance.colorMode })
-    // A new install has never picked: Auto (follow the OS) is the pick on screen.
+    // Oxee Hermes: a new install opens light (oxeegen/appearance-defaults.ts), so Light is the pick on screen.
     expect(
-      (within(mode).getByRole('radio', { name: en.settings.modeOptions.system.label }) as HTMLInputElement).checked
+      (within(mode).getByRole('radio', { name: en.settings.modeOptions.light.label }) as HTMLInputElement).checked
     ).toBe(true)
     fireEvent.click(within(mode).getByRole('radio', { name: en.settings.modeOptions.dark.label }))
     expect(window.document.documentElement.classList.contains('dark')).toBe(true)
 
     const spacing = screen.getByRole('group', { name: 'Spacing' })
-    fireEvent.click(within(spacing).getByRole('radio', { name: 'Compact' }))
-    expect(window.localStorage.getItem('hermes.desktop.portalDensity.v1')).toBe('compact')
+    // Oxee Hermes: compact is the stock default (oxeegen/appearance-defaults.ts), comfortable the stored pick.
     fireEvent.click(within(spacing).getByRole('radio', { name: 'Comfortable' }))
+    expect(window.localStorage.getItem('hermes.desktop.portalDensity.v1')).toBe('comfortable')
+    fireEvent.click(within(spacing).getByRole('radio', { name: 'Compact' }))
 
     const artworks = screen.getByRole('group', { name: copy.splash.theme.artwork.title })
     expect(within(artworks).getAllByRole('radio')).toHaveLength(11)

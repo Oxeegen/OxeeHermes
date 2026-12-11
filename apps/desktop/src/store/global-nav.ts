@@ -1,6 +1,7 @@
 import { atom, computed } from 'nanostores'
 
 import { Codecs, persistentAtom } from '@/lib/persisted'
+import { OXEEGEN_GLOBAL_NAV_COLLAPSED } from '@/oxeegen/appearance-defaults'
 
 /** Global nav sidebar geometry (HADESK-265 / Figma 2660:22050, HADESK-326). */
 export const GLOBAL_NAV_DEFAULT_WIDTH = 200
@@ -77,11 +78,9 @@ export const $globalNavWidth = persistentAtom<number>(
 )
 
 /** Whether the global nav sidebar is collapsed to the 80px icon strip. */
-export const $globalNavCollapsed = persistentAtom<boolean>(
-  'hermes.desktop.globalNavCollapsed.v1',
-  false,
-  Codecs.bool
-)
+// Oxee Hermes: folded to its icons at every launch (oxeegen/appearance-defaults.ts); unfolding it
+// lasts until the app closes, so the choice is not stored.
+export const $globalNavCollapsed = atom<boolean>(OXEEGEN_GLOBAL_NAV_COLLAPSED)
 
 /** Live width during a pointer drag or a release snap, or null when idle. */
 export const $globalNavDragWidth = atom<null | number>(null)

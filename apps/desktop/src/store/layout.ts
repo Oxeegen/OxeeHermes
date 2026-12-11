@@ -23,6 +23,7 @@ import { connectionScopedAtom } from '@/lib/connection-scoped'
 import { LAYOUT_KEYS } from '@/lib/layout-persistence'
 import { type Codec, Codecs, persistentAtom } from '@/lib/persisted'
 import { arraysEqual, insertUniqueId, readKey } from '@/lib/storage'
+import { OXEEGEN_FILE_BROWSER_OPEN } from '@/oxeegen/appearance-defaults'
 import { modeBound, modeLayout } from '@/store/interface-mode'
 
 import { trackArea } from './desktop-metrics'
@@ -84,7 +85,8 @@ export const FILES_PANE_ID = 'files'
 export type RightRailTabId = `artifact:${string}` | `file:${string}` | `url:${string}`
 
 ensurePaneRegistered(CHAT_SIDEBAR_PANE_ID, { open: true })
-ensurePaneRegistered(FILE_BROWSER_PANE_ID, { open: false })
+// Oxee Hermes: the file browser stands open by default (oxeegen/appearance-defaults.ts).
+ensurePaneRegistered(FILE_BROWSER_PANE_ID, { open: OXEEGEN_FILE_BROWSER_OPEN })
 
 export const $sidebarOpen: ReadableAtom<boolean> = computed(
   $paneStates,
@@ -96,7 +98,7 @@ export const $sidebarOpen: ReadableAtom<boolean> = computed(
 // it for the session.
 const $fileBrowserOpenPref: ReadableAtom<boolean> = computed(
   $paneStates,
-  states => states[FILE_BROWSER_PANE_ID]?.open ?? false
+  states => states[FILE_BROWSER_PANE_ID]?.open ?? OXEEGEN_FILE_BROWSER_OPEN
 )
 
 export const $fileBrowserOpen = modeBound('fileBrowserOpen', $fileBrowserOpenPref, open =>

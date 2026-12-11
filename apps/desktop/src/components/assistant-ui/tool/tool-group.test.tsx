@@ -7,7 +7,7 @@ import { clearAllPrompts, setApprovalRequest } from '@/store/prompts'
 import { $activeSessionId } from '@/store/session'
 import { $shellChoice } from '@/store/shell-variant'
 import { clearDismissedToolRows } from '@/store/tool-dismiss'
-import { $toolDisclosureStates } from '@/store/tool-view'
+import { $toolDisclosureStates, setHideCodeDiffs } from '@/store/tool-view'
 
 import { stubThreadEnvironment, stubThreadViewportSize, ThreadRuntime } from '../test-utils'
 import { Thread } from '../thread'
@@ -412,6 +412,10 @@ describe('settled tool run in a record', () => {
 // A chat's work log is one row per call, in the order they happened: a diff
 // sits between the activity either side of it, and nothing is summarized away.
 describe('a file edit among ordinary activity', () => {
+  // Oxee Hermes hides code diffs by default (oxeegen/appearance-defaults.ts); this is the diff view.
+  beforeEach(() => setHideCodeDiffs(false))
+  afterEach(() => setHideCodeDiffs(true))
+
   it('stays in place between the rows around it, with no run summary', async () => {
     const { container } = render(<GroupHarness message={editBetweenRunsMessage()} />)
 

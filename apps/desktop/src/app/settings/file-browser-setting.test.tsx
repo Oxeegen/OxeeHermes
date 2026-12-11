@@ -36,17 +36,18 @@ describe('File Browser setting', () => {
   it('turns the file browser on and off, and persists the choice', () => {
     const toggle = fileBrowserSwitch()
 
-    expect(toggle.getAttribute('aria-checked')).toBe('false')
-
-    fireEvent.click(toggle)
-
-    expect($fileBrowserOpen.get()).toBe(true)
-    expect($paneStates.get()[FILE_BROWSER_PANE_ID]?.open).toBe(true)
+    // Oxee Hermes: the baseline has the file browser on by default (oxeegen/appearance-defaults.ts).
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
 
     fireEvent.click(toggle)
 
     expect($fileBrowserOpen.get()).toBe(false)
     expect($paneStates.get()[FILE_BROWSER_PANE_ID]?.open).toBe(false)
+
+    fireEvent.click(toggle)
+
+    expect($fileBrowserOpen.get()).toBe(true)
+    expect($paneStates.get()[FILE_BROWSER_PANE_ID]?.open).toBe(true)
   })
 
   it('follows the titlebar toggle', () => {

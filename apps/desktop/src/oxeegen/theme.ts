@@ -1,7 +1,7 @@
 import type { DesktopTheme, DesktopThemeColors, DesktopThemeTypography } from '@/themes/types'
 
 /**
- * Oxeegen — the default desktop theme of Oxee Hermes (Fred's theme).
+ * Oxeegen — the default desktop theme of Oxee Hermes.
  *
  * Mono re-seeded to the Oxeegen blurple #5E4AF5, exactly as the app's own
  * accent picker computes it (`accentedTheme(mono, '#5e4af5')`), with the
@@ -81,30 +81,29 @@ export const OXEEGEN_RETINT_DARK: DesktopThemeColors = {
   userBubbleBorder: '#363636'
 }
 
-// The Oxeegen Style Kit palette (skills/creative/oxeegen-style-kit/references/oxeegen-style-guide.md
-// § 1): warm neutral page / surface / ink, grid lines, brand blurple (its AA-safe tint in dark) and
-// the kit's red. The accent tints (secondary, accent, user bubble) stay the retint's.
+// Light: Claude-Desktop-matched surfaces (Hermes-Desktop-Oxeegen-Customizations, 02-oxeegen-theme):
+// warm near-white panes, pure black main text, subtle grey borders, over the retint (the accent tints
+// stay the retint's) and the Oxeegen Style Kit's red.
 const light: DesktopThemeColors = {
   ...OXEEGEN_RETINT_LIGHT,
-  background: '#f9f9f7',
-  foreground: '#0b0b0b',
+  background: '#fcfcfb',
+  foreground: '#000000',
   card: '#fcfcfb',
-  cardForeground: '#0b0b0b',
-  popover: '#fcfcfb',
-  popoverForeground: '#0b0b0b',
-  muted: '#f3f2ee',
-  // ink-2: the kit's muted #7a7873 is under AA (4.2:1) for the app's secondary text.
-  mutedForeground: '#52514e',
-  secondaryForeground: '#52514e',
-  accentForeground: '#52514e',
-  border: '#e1e0d9',
+  cardForeground: '#000000',
+  popover: '#ffffff',
+  popoverForeground: '#000000',
+  muted: '#f2f1ef',
+  mutedForeground: '#646464',
+  border: '#e3e3e2',
   input: '#fcfcfb',
   destructive: '#c0392b',
-  sidebarBackground: '#f3f2ee',
-  sidebarBorder: '#e1e0d9',
-  userBubbleBorder: '#e1e0d9'
+  sidebarBackground: '#fbfbf9',
+  sidebarBorder: '#e3e3e2',
+  userBubbleBorder: '#e3e3e2'
 }
 
+// Dark: the Oxeegen Style Kit palette (skills/creative/oxeegen-style-kit/references/oxeegen-style-guide.md
+// § 1): warm neutral page / surface / ink, grid lines, the brand blurple's AA-safe tint and the kit's red.
 const dark: DesktopThemeColors = {
   ...OXEEGEN_RETINT_DARK,
   background: '#0d0d0d',
@@ -137,7 +136,7 @@ export function createOxeegenTheme(mono: DesktopTheme, typography: DesktopThemeT
     ...mono,
     name: OXEEGEN_THEME_NAME,
     label: 'Oxeegen',
-    description: 'The Oxeegen Style Kit palette',
+    description: 'Mono with the Oxeegen blurple, warm light surfaces',
     colors: light,
     darkColors: dark,
     typography: {

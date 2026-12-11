@@ -7,14 +7,16 @@
  */
 
 import { persistentAtom } from '@/lib/persisted'
+import { OXEEGEN_DEFAULT_PORTAL_DENSITY } from '@/oxeegen/appearance-defaults'
 
 export const PORTAL_DENSITIES = ['comfortable', 'compact'] as const
 
 export type PortalDensity = (typeof PORTAL_DENSITIES)[number]
 
-export const $portalDensity = persistentAtom<PortalDensity>('hermes.desktop.portalDensity.v1', 'comfortable', {
-  decode: raw => (raw === 'compact' ? raw : 'comfortable'),
-  encode: value => (value === 'comfortable' ? null : value)
+// Oxee Hermes: compact by default (oxeegen/appearance-defaults.ts), so comfortable is the stored pick.
+export const $portalDensity = persistentAtom<PortalDensity>('hermes.desktop.portalDensity.v1', OXEEGEN_DEFAULT_PORTAL_DENSITY, {
+  decode: raw => (raw === 'compact' || raw === 'comfortable' ? raw : OXEEGEN_DEFAULT_PORTAL_DENSITY),
+  encode: value => (value === OXEEGEN_DEFAULT_PORTAL_DENSITY ? null : value)
 })
 
 export function setPortalDensity(density: PortalDensity): void {

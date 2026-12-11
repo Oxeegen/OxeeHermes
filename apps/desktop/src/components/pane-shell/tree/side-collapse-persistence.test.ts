@@ -48,6 +48,8 @@ describe('side visibility survives a page refresh independently of Files', () =>
     window.localStorage.clear()
     // Pins the classic shell, whose layout keeps the keys asserted here.
     window.localStorage.setItem('hermes.desktop.agentShell.v1', 'false')
+    // Oxee Hermes: Files opens by default (oxeegen/appearance-defaults.ts); this install closed it.
+    window.localStorage.setItem('hermes.desktop.paneStates.v1', JSON.stringify({ 'file-browser': { open: false } }))
     window.history.replaceState(null, '', '/')
     vi.resetModules()
   })
@@ -113,7 +115,9 @@ describe('side visibility survives a page refresh independently of Files', () =>
 
     // Pop-outs share localStorage, but must not inherit or overwrite the
     // primary layout's sides. Keep the Files default opposite the saved side.
-    state.tree.setTreeSideCollapsed('right', false)
+    // Oxee Hermes: Files opens by default (oxeegen/appearance-defaults.ts), so a pop-out opens with both
+    // sides showing; the primary saves both collapsed.
+    state.tree.setTreeSideCollapsed('right', true)
     state.tree.setTreeSideCollapsed('left', true)
     const sidesKey = LAYOUT_KEYS.collapsed
     const savedSides = window.localStorage.getItem(sidesKey)
@@ -121,7 +125,7 @@ describe('side visibility survives a page refresh independently of Files', () =>
     for (const win of ['secondary', 'browser']) {
       window.history.replaceState(null, '', `/?win=${win}`)
       const auxiliary = await boot()
-      expect(auxiliary.tree.$collapsedTreeSides.get().has('right')).toBe(true)
+      expect(auxiliary.tree.$collapsedTreeSides.get().has('right')).toBe(false)
       expect(auxiliary.tree.$collapsedTreeSides.get().has('left')).toBe(false)
       auxiliary.tree.setTreeSideCollapsed('right', true)
       auxiliary.tree.setTreeSideCollapsed('left', false)
@@ -130,7 +134,7 @@ describe('side visibility survives a page refresh independently of Files', () =>
 
     window.history.replaceState(null, '', '/')
     state = await boot()
-    expect(state.tree.$collapsedTreeSides.get().has('right')).toBe(false)
+    expect(state.tree.$collapsedTreeSides.get().has('right')).toBe(true)
     expect(state.tree.$collapsedTreeSides.get().has('left')).toBe(true)
 
     // Invalid storage falls back to this mode's chrome defaults.

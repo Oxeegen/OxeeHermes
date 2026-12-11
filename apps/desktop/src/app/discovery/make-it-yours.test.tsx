@@ -63,7 +63,8 @@ afterEach(() => {
 })
 
 describe('Make it yours appearance modes', () => {
-  it('offers Auto, Light and Dark, with Auto picked for someone who never chose', () => {
+  // Oxee Hermes: a fresh profile opens light (oxeegen/appearance-defaults.ts), whatever the OS says.
+  it('offers Auto, Light and Dark, with Light picked for someone who never chose', () => {
     systemDark = true
     renderModes()
 
@@ -72,14 +73,16 @@ describe('Make it yours appearance modes', () => {
         .getAllByRole('radio')
         .map(option => (option.closest('label')?.textContent ?? '').trim())
     ).toEqual([labels.system.label, labels.light.label, labels.dark.label])
-    expect(radio(labels.system.label).checked).toBe(true)
-    expect(radio(labels.light.label).checked).toBe(false)
+    expect(radio(labels.system.label).checked).toBe(false)
+    expect(radio(labels.light.label).checked).toBe(true)
     expect(radio(labels.dark.label).checked).toBe(false)
+    expect(isDark()).toBe(false)
   })
 
   it('keeps Auto picked and follows prefers-color-scheme live', () => {
     systemDark = true
     renderModes()
+    fireEvent.click(radio(labels.system.label))
     expect(isDark()).toBe(true)
 
     setSystemDark(false)

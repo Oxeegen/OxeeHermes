@@ -27,10 +27,10 @@ describe('Oxeegen theme', () => {
     expect([dark.ring, dark.midground, dark.composerRing]).toEqual([dark.primary, dark.primary, dark.primary])
   })
 
-  it('wears the Oxeegen Style Kit palette in both modes', () => {
+  it("wears the light surfaces and the Style Kit's dark palette", () => {
     const dark = oxeegen.darkColors!
 
-    expect([oxeegen.colors.background, oxeegen.colors.card, oxeegen.colors.foreground]).toEqual(['#f9f9f7', '#fcfcfb', '#0b0b0b'])
+    expect([oxeegen.colors.background, oxeegen.colors.card, oxeegen.colors.foreground]).toEqual(['#fcfcfb', '#fcfcfb', '#000000'])
     expect([dark.background, dark.card, dark.foreground]).toEqual(['#0d0d0d', '#1a1a19', '#f0efec'])
     expect([oxeegen.colors.primary, dark.primary]).toEqual([OXEEGEN_ACCENT, '#8a7cf7'])
   })
