@@ -38,6 +38,8 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/store/portal-density.ts', needs: ['OXEEGEN_DEFAULT_PORTAL_DENSITY'], why: 'baseline: compact spacing' },
   { file: 'apps/desktop/src/store/chat-text-scale.ts', needs: ['OXEEGEN_DEFAULT_CHAT_TEXT_SCALE'], why: 'baseline: chat text at 100%' },
   { file: 'apps/desktop/src/store/layout.ts', needs: ['OXEEGEN_FILE_BROWSER_OPEN'], why: 'baseline: File Browser on' },
+  { file: 'apps/desktop/src/oxeegen/oxeegen.css', needs: ["font-family: 'Noto Sans';", 'NotoSans-Latin-Variable.woff2'], why: "baseline chat font, bundled (desktop.font_family default)" },
+  { file: 'hermes_cli/config_defaults.py', needs: ['"font_family": "Noto Sans"'], why: 'baseline chat font for new profiles' },
   { file: 'apps/desktop/src/oxeegen/oxeegen.css', needs: [".portal-nav-wing-badge:has(.oxee-nav-mark)"], why: 'the transparent Oxee mark outranks the upstream purple badge tile whatever the sheet order' },
   { file: 'apps/desktop/src/store/tool-view.ts', needs: ['OXEEGEN_HIDE_CODE_DIFFS'], why: 'baseline: code diffs hidden by default' },
   { file: 'apps/desktop/src/app/settings/index.tsx', needs: ['<SettingsPageWithSideNav'], why: 'every redesign Settings page keeps the destinations on its left' },

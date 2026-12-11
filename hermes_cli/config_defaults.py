@@ -2565,7 +2565,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # CSS font-family for the app's chat and UI text (e.g. "OpenDyslexic"). Layered in front
         # of the active theme's own sans stack so missing glyphs still fall through. Empty = the
         # theme's face. The terminal pane is terminal.font_family.
-        "font_family": "",
+        # Oxee Hermes: the baseline reads in Noto Sans, bundled with the app (oxeegen/fonts).
+        "font_family": "Noto Sans",
         # Git repo discovery for the Projects sidebar. Empty roots are a safe
         # no-op; users must explicitly configure roots for filesystem scanning.
         # Session-derived projects remain available.
