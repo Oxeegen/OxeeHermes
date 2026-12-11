@@ -121,3 +121,11 @@ export const OXEEGEN_PINNED_SETTING_FIELDS: ReadonlyMap<string, { label: 'sttMod
 
 /** The TTS voice row: the voxee voices from oxeegen.json, grouped by gender (voice-field.tsx). */
 export const OXEEGEN_VOICE_SETTING_FIELD = 'tts.openai.voice'
+
+/** Nous Portal is not offered as an account (Oxeegen serves the models); one already signed in stays
+ *  listed under Connected so it can still be disconnected. */
+export function oxeegenAccountProviders<P extends { id: string; status?: { free_tier?: boolean; logged_in?: boolean } | null }>(
+  providers: P[]
+): P[] {
+  return providers.filter(p => p.id !== 'nous' || (Boolean(p.status?.logged_in) && p.status?.free_tier !== true))
+}

@@ -13,6 +13,7 @@ import { isSubmitEnter } from '@/lib/ime'
 import { connectsWithApiKey } from '@/lib/model-options'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
 import { cn } from '@/lib/utils'
+import { useAccountSignIn } from '@/oxeegen/account-sign-in'
 import { OxeegenOnboarding } from '@/oxeegen/oxeegen-onboarding'
 import { $desktopBoot, type DesktopBootState } from '@/store/boot'
 import { $freeTierStatus, FREE_TIER_MODEL, freeTierSetupFailure } from '@/store/free-tier'
@@ -44,7 +45,7 @@ import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { usePortalShell } from '@/store/shell-variant'
 import type { OAuthProvider } from '@/types/hermes'
 
-import { DocsLink, Status } from './flow'
+import { DocsLink, FlowPanel, Status } from './flow'
 import { GatewayAutostartCheckbox, useGatewayAutostartOffer } from './gateway-autostart-offer'
 import { DecodedLabel } from './glyph'
 import { SetupGuide, SetupGuideOffer } from './guide'
@@ -337,6 +338,7 @@ export function DesktopOnboardingOverlay({
   )
   const freeTierStatus = useStore($freeTierStatus)
   const setupFailure = !onboarding.manual ? freeTierSetupFailure(freeTierStatus) : null
+  const accountSignIn = useAccountSignIn(onboarding.manual, onboarding.flow)
 
   // When the Providers settings page asked to connect a specific provider, the
   // store stashed its id. Once the provider list has loaded and we're back at
@@ -435,7 +437,22 @@ export function DesktopOnboardingOverlay({
       <div className="onboarding-body grid gap-3 p-5">
         {/* Oxeegen: region + API key replaces the provider picker, OAuth flows and free tier;
             the form says what is missing, so the backend's technical reason stays out. */}
-        {ready ? <OxeegenOnboarding ctx={ctx} /> : <Preparing boot={boot} />}
+        {!ready ? (
+          <Preparing boot={boot} />
+        ) : accountSignIn ? (
+          // Oxee Hermes: an account sign-in from Settings → Providers keeps upstream's flow screens.
+          flow.status === 'idle' ? (
+            <Status>
+              {t.onboarding.startingSignIn(
+                onboarding.providers?.find(p => p.id === peekPendingProviderOAuth())?.name ?? ''
+              )}
+            </Status>
+          ) : (
+            <FlowPanel ctx={ctx} flow={flow} leaving={leaving} onBegin={finalizeOnboarding} />
+          )
+        ) : (
+          <OxeegenOnboarding ctx={ctx} />
+        )}
       </div>
     </OnboardingSurface>
   )

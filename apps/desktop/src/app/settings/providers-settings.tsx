@@ -23,6 +23,7 @@ import { useI18n } from '@/i18n'
 import { Check, ChevronDown, ChevronRight, KeyRound, Loader2, Terminal, Trash2 } from '@/lib/icons'
 import { normalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
+import { oxeegenAccountProviders } from '@/oxeegen/settings-policy'
 import { confirm } from '@/store/confirm'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { notify, notifyError } from '@/store/notifications'
@@ -320,7 +321,8 @@ function OAuthPicker({
   const p = t.settings.providers
   const redesign = usePortalShell()
   const [showAll, setShowAll] = useState(false)
-  const ordered = useMemo(() => sortProviders(providers), [providers])
+  // Oxee Hermes: no Nous Portal row among the accounts.
+  const ordered = useMemo(() => sortProviders(oxeegenAccountProviders(providers)), [providers])
 
   if (ordered.length === 0) {
     return null
