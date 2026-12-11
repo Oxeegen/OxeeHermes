@@ -32,6 +32,9 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/app/messaging/platform-copy.ts', needs: ['oxeeTextNow(field.prompt)', 'oxeeTextNow(PLATFORM_INTRO[platform.id] || platform.description)'], why: 'messaging setup copy in the UI language' },
   { file: 'apps/desktop/src/app/discovery/make-it-yours.tsx', needs: ['const ownsArtwork = themeName === PORTAL_SKIN_NAME'], why: 'the Portal artworks follow the Portal skin, not the (Oxeegen) default' },
   { file: 'apps/desktop/src/app/settings/settings-home.tsx', needs: ['oxeegenSettingsHome<HomeRow, HomeSection>(sections, locale, openTab)'], why: 'redesign Settings home: Oxeegen page first, hidden destinations gone' },
+  { file: 'apps/desktop/src/app/settings/index.tsx', needs: ['<SettingsPageWithSideNav'], why: 'every redesign Settings page keeps the destinations on its left' },
+  { file: 'apps/desktop/src/app/settings/settings-home.tsx', needs: ['export function useSettingsHomeSections'], why: 'the side menu lists the same destinations as the home' },
+  { file: 'apps/desktop/src/app/agent-settings/index.tsx', needs: ['<AgentPageWithSideNav go={go} owner={owner}>'], why: 'an agent settings page keeps the agent settings menu on its left' },
   { file: 'apps/desktop/src/app/shell/band-tools.ts', needs: ["'new-browser': portal,"], why: 'the new-browser-tab button has a band slot' },
   // Brand
   { file: 'apps/desktop/src/themes/presets.ts', needs: ['createOxeegenTheme(', 'DEFAULT_SKIN_NAME = OXEEGEN_THEME_NAME', 'export function defaultSkinName(_portalShell: boolean): string {\n  return DEFAULT_SKIN_NAME'], why: 'Oxeegen theme is the default, in the redesign too' },

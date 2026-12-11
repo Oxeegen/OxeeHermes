@@ -121,17 +121,13 @@ function SettingsHomeSearch() {
   )
 }
 
-/**
- * The full-page Settings home (HADESK-440): every destination the rail's Settings popover used to
- * list, grouped by what the user is changing, each with one accurate line about where it goes.
- * Detail pages keep their existing routes, layouts and controls; this page is only the entrance.
- */
-export function SettingsHome() {
+/** The Settings destinations, in the home's sections (Oxee Hermes: Oxeegen first, hidden views out).
+ *  The home lists them; the side menu of every Settings page lists the same (oxeegen/settings-side-nav.tsx). */
+export function useSettingsHomeSections() {
   const { t, locale } = useI18n()
   const copy = useSettingsHomeCopy()
   const labels = redesignSettingsLabels(t, redesignNavigationCopy(locale))
   const editorCopy = useAgentSettingsEditorCopy()
-  const dismissed = useStore($settingsHomeBannerDismissed)
   const activeConnectionId = useStore($activeConnectionId)
   const activeProfile = useStore($activeGatewayProfile)
   const navigate = useNavigate()
@@ -271,6 +267,21 @@ export function SettingsHome() {
     }
   ]
 
+  return oxeegenSettingsHome<HomeRow, HomeSection>(sections, locale, openTab)
+}
+
+/**
+ * The full-page Settings home (HADESK-440): every destination the rail's Settings popover used to
+ * list, grouped by what the user is changing, each with one accurate line about where it goes.
+ * Detail pages keep their existing routes, layouts and controls; this page is only the entrance.
+ */
+export function SettingsHome() {
+  const { t } = useI18n()
+  const copy = useSettingsHomeCopy()
+  const dismissed = useStore($settingsHomeBannerDismissed)
+  const navigate = useNavigate()
+  const homeSections = useSettingsHomeSections()
+
   const description: ReactNode = (
     <span className="settings-home-description">
       <span>{dismissed ? copy.description.dismissed : copy.description.firstVisit}</span>
@@ -325,7 +336,7 @@ export function SettingsHome() {
               </div>
             </section>
           )}
-          {oxeegenSettingsHome<HomeRow, HomeSection>(sections, locale, openTab).map(section => (
+          {homeSections.map(section => (
             <SettingsGroup description={section.description} key={section.id} title={section.title}>
               <PageCard className="global-settings-card">
                 {section.rows.map((row, index) => (

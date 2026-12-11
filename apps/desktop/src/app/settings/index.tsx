@@ -42,6 +42,7 @@ import { typeToFocusChar } from '@/lib/keybinds/composer-focus-keys'
 import { cn } from '@/lib/utils'
 import { OxeegenSettings } from '@/oxeegen/oxeegen-settings'
 import { isVisibleSettingsView, OXEEGEN_PROVIDER_VIEW, OXEEGEN_SETTINGS_VIEW } from '@/oxeegen/settings-policy'
+import { SettingsPageWithSideNav } from '@/oxeegen/settings-side-nav'
 import { oxeegenStrings } from '@/oxeegen/strings'
 import { $commandPaletteOpen, openCommandPalettePage } from '@/store/command-palette'
 import { $activeConnectionId } from '@/store/connections'
@@ -862,6 +863,8 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
         <SettingsMain hero={settingsSurfaceHero(showsHome, simplified, activeView, billingView, canViewPlans)}>
           <ClassicCommandCenterTabRedirect simplified={simplified} view={activeView} />
           <SettingsSurface home={showsHome}>
+            {/* Oxee Hermes: every redesign Settings page keeps the destinations on its left. */}
+            <SettingsPageWithSideNav activeView={activeView} show={simplified}>
             <SettingsBreadcrumbContext.Provider value>
               <SystemStatusItemsContext.Provider value={statusItems}>
                 {headerGroup && (
@@ -879,6 +882,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
                 )}
               </SystemStatusItemsContext.Provider>
             </SettingsBreadcrumbContext.Provider>
+            </SettingsPageWithSideNav>
           </SettingsSurface>
         </SettingsMain>
       </OverlaySplitLayout>

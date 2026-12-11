@@ -13,6 +13,7 @@ import { OverflowTip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { offerCloudSignInRefusal } from '@/lib/browser-transport'
 import { isBrowserHostedDesktop } from '@/lib/platform'
+import { AgentPageWithSideNav } from '@/oxeegen/agent-settings-side-nav'
 import { openRosterBot } from '@/plugins/hermes-bots/roster-actions'
 import { $connectionsRegistry } from '@/store/connection-registry-state'
 import { $activeConnectionId, selectConnection } from '@/store/connections'
@@ -334,22 +335,25 @@ function AgentSettingsContent({
         ) : (
           <>
             <PageHero art="tide" />
-            <PageHeader
-              breadcrumb={<PageBreadcrumb items={breadcrumbItems} label={t.simplifiedAgents.agents} />}
-              description={subpage?.description}
-              title={subpage?.label ?? agentName}
-            />
-            {route.kind === 'instructions' && (
-              <section className="agent-instructions-page">
-                <AgentInstructionsSettings owner={owner} />
-              </section>
-            )}
-            {route.kind === 'collection' && <AgentCollectionPage collection={route.collection} owner={owner} />}
-            {route.kind === 'legacy' && (
-              <div className="agent-management-editor">
-                <AgentSettingsEditor {...props} chrome={false} owner={owner} />
-              </div>
-            )}
+            {/* Oxee Hermes: the agent's settings menu stays on the left of each of its pages. */}
+            <AgentPageWithSideNav go={go} owner={owner}>
+              <PageHeader
+                breadcrumb={<PageBreadcrumb items={breadcrumbItems} label={t.simplifiedAgents.agents} />}
+                description={subpage?.description}
+                title={subpage?.label ?? agentName}
+              />
+              {route.kind === 'instructions' && (
+                <section className="agent-instructions-page">
+                  <AgentInstructionsSettings owner={owner} />
+                </section>
+              )}
+              {route.kind === 'collection' && <AgentCollectionPage collection={route.collection} owner={owner} />}
+              {route.kind === 'legacy' && (
+                <div className="agent-management-editor">
+                  <AgentSettingsEditor {...props} chrome={false} owner={owner} />
+                </div>
+              )}
+            </AgentPageWithSideNav>
           </>
         )}
       </div>

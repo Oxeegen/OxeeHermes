@@ -249,3 +249,99 @@
   .oxee-library-showcase-rail { flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; }
   .oxee-library-showcase-rail > li { flex: 0 0 12rem; }
 }
+
+/* Settings pages beside the list of Settings destinations (settings-side-nav.tsx), the agent
+   Settings tab's two columns: the sub-nav in the page inset, then the page. In global Settings the
+   split takes the column's height and each side scrolls on its own, as the page did alone: the
+   page's own scroller (settings-content) asks for the full height of a flex column. */
+:root[data-shell='portal'] .oxee-settings-split {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.5rem;
+  min-height: 0;
+}
+:root[data-shell='portal'] .oxee-settings-side-nav {
+  padding-top: 1.5rem;
+  padding-inline-start: 1.5rem;
+}
+:root[data-shell='portal'] .oxee-settings-split-page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+/* Global Settings: the menu is a column against the stage's leading edge, as the sessions list is,
+   and the page takes the rest. The 640px column centred in the stage (portal-layout.css) is meant
+   for a page alone: it held the menu too, and the page's tabs wrapped. The split spans the stage
+   from its top; the page's header and scroller carry the column's centring and text inset in the
+   wider room, so the cards still bleed to the column's edges (global-overviews.css). */
+:root[data-shell='portal'] [data-page-surface] [data-slot='overlay-main']:has(> .oxee-settings-split) {
+  padding-top: 0;
+}
+:root[data-shell='portal'] [data-page-surface] [data-slot='overlay-main'] > .oxee-settings-split.oxee-settings-split {
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0;
+  padding-inline: 0;
+}
+:root[data-shell='portal'] .oxee-settings-split:not(.oxee-settings-split-agent) > .oxee-settings-side-nav {
+  max-height: none;
+  overflow-y: auto;
+  padding: var(--portal-sidebar-head-top) 1rem 1.5rem var(--portal-sidebar-head-start);
+  border-inline-end: 1px solid var(--ui-stroke-tertiary);
+}
+:root[data-shell='portal'] .oxee-settings-split:not(.oxee-settings-split-agent) > .oxee-settings-split-page {
+  --portal-settings-column: 64rem;
+  --portal-settings-gutter: max(var(--portal-frame-inset), (100% - var(--portal-settings-column)) / 2);
+}
+:root[data-shell='portal']
+  .oxee-settings-split:not(.oxee-settings-split-agent)
+  > .oxee-settings-split-page
+  > :not([data-slot='settings-content']) {
+  padding-inline: calc(var(--portal-settings-gutter) + var(--portal-settings-inset));
+  padding-inline-end: calc(var(--portal-settings-gutter) + var(--portal-settings-inset) + var(--portal-scrollbar-size));
+}
+:root[data-shell='portal']
+  .oxee-settings-split:not(.oxee-settings-split-agent)
+  > .oxee-settings-split-page
+  > :first-child {
+  padding-top: var(--portal-settings-top);
+}
+:root[data-shell='portal']
+  .oxee-settings-split:not(.oxee-settings-split-agent)
+  > .oxee-settings-split-page
+  > .portal-page-header[data-breadcrumb]:first-child {
+  padding-top: var(--portal-page-top-breadcrumb);
+}
+:root[data-shell='portal']
+  .oxee-settings-split:not(.oxee-settings-split-agent)
+  > .oxee-settings-split-page
+  > [data-slot='settings-content']
+  > div {
+  padding-inline: calc(var(--portal-settings-gutter) + var(--portal-settings-inset));
+  padding-bottom: var(--portal-page-end-space);
+  scrollbar-gutter: stable;
+}
+/* A narrow window keeps the page alone; its Settings crumb still leads home. */
+@media (max-width: 760px) {
+  :root[data-shell='portal'] .oxee-settings-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root[data-shell='portal'] .oxee-settings-side-nav {
+    display: none;
+  }
+}
+/* An agent's pages (agent-settings-side-nav.tsx): the page scroller already lays the insets, so the
+   menu starts level with the breadcrumb. */
+:root[data-shell='portal'] .oxee-settings-split-agent {
+  grid-template-rows: auto;
+}
+/* There the page scroller moves both columns: the menu stays in view and scrolls itself when it is
+   taller than the window. */
+:root[data-shell='portal'] .oxee-settings-split-agent .agent-settings-navigation {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  max-height: calc(100vh - var(--titlebar-height, 0px) - var(--portal-page-top-breadcrumb, 2rem));
+}
