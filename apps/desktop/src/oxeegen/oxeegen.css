@@ -1,5 +1,6 @@
 /* Oxeegen brand layer, imported last from src/styles.css. Colours live in the
    `oxeegen` theme (./theme.ts); this file only carries what a theme cannot. */
+
 /* The baseline chat font (desktop.font_family default: Noto Sans), bundled since Windows has none.
    Latin subset of @fontsource-variable/noto-sans 5.2.10, OFL (fonts/NotoSans-OFL.txt); other scripts
    fall through to the theme's stack. */

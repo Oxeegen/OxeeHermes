@@ -30,6 +30,16 @@ describe('Material file icons', () => {
     expect(folderSvg('random-folder', true)).not.toBe(folderSvg('random-folder', false))
   })
 
+  it('keeps each icon on its own gradients when two of them define the same ids', () => {
+    const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map(match => match[1])
+    const aurelia = fileSvg('aurelia.json')
+    const concourse = fileSvg('concourse.yml')
+
+    expect(ids(aurelia).filter(id => ids(concourse).includes(id))).toEqual([])
+    expect(aurelia).toContain('url(#mi-aurelia-')
+    expect(aurelia).not.toMatch(/url\(#(?!mi-)/)
+  })
+
   it('renders the colour SVG once the icon set has loaded', async () => {
     const { container } = render(<FileIcon kind="file" name="main.py" />)
 

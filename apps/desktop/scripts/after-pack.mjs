@@ -154,5 +154,5 @@ async function packPlatform(context, payload) {
   })
   rehashPayloadDigests(payload)
   // Oxee Hermes: the setup.exe carries the payload as one tar (see oxeegen-payload-archive.mjs).
-  archivePayloadForSetup(resources)
+  archivePayloadForSetup(path.dirname(payload))
 }

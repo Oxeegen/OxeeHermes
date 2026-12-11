@@ -27,9 +27,21 @@ const raw = import.meta.glob<string>('./material-icon-theme/icons/*.svg', {
 
 const svgByFile = new Map<string, string>()
 
+/** Sized to its host span; internal ids (gradients, masks) prefixed with the icon's file name, so two
+ *  inline icons that both define `#a` never paint with each other's. */
+function prepared(file: string, svg: string): string {
+  const prefix = `mi-${file.replace(/\.svg$/, '')}-`
+
+  return svg
+    .replace(/\bid="([^"]+)"/g, `id="${prefix}$1"`)
+    .replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`)
+    .replace(/href="#([^"]+)"/g, `href="#${prefix}$1"`)
+    .replace('<svg ', '<svg style="width:100%;height:100%;display:block" ')
+}
+
 for (const [path, svg] of Object.entries(raw)) {
-  // Pin the box to the host span so every icon renders at the requested size.
-  svgByFile.set(path.slice(path.lastIndexOf('/') + 1), svg.replace('<svg ', '<svg style="width:100%;height:100%;display:block" '))
+  const file = path.slice(path.lastIndexOf('/') + 1)
+  svgByFile.set(file, prepared(file, svg))
 }
 
 function iconSvg(id: string | undefined): string | undefined {
