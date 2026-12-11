@@ -14,7 +14,7 @@ export function BrandMark({ className, ...props }: React.ComponentProps<'span'>)
 
   return (
     <span className={cn('inline-flex size-14 shrink-0 items-center justify-center', className)} {...props}>
-      <img alt="" className="size-full object-contain" src={assetPath(dark ? 'oxeegen-icon-dark.svg' : 'oxeegen-icon.svg')} />
+      <img alt="" className="size-full object-contain" src={assetPath(dark ? 'oxeegen-icon-dark.png' : 'oxeegen-icon.png')} />
     </span>
   )
 }

@@ -94,7 +94,7 @@ describe('brand', () => {
   it('shows the Oxeegen icon as the in-app brand mark', () => {
     const { container } = render(<BrandMark />)
 
-    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/oxeegen-icon(-dark)?\.svg$/)
+    expect(container.querySelector('img')?.getAttribute('src')).toMatch(/oxeegen-icon(-dark)?\.png$/)
   })
 
   it('shows the wordmark over an open sidebar, and moves it upright into the collapsed rail', async () => {

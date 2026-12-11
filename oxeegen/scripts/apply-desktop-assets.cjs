@@ -22,14 +22,19 @@ const COPIES = [
   ['icon-dark.ico', 'assets/icon-dark.ico'],
   ['icon-dark.icns', 'assets/icon-dark.icns'],
   ['icon-mac.png', 'assets/icon-mac.png'],
-  ['icon.icns', 'packaging/dmg-volume.icns'],
-  ['apple-touch-icon.png', 'public/apple-touch-icon.png']
+  ['icon.icns', 'packaging/dmg-volume.icns']
+]
+
+// The brand marks (03-oxee-branding), as shipped: the favicon tile and the in-app
+// BrandMark (updates / install overlays) on a white or #0d1117 squircle.
+const BRAND_COPIES = [
+  ['brand-mark/apple-touch-icon.png', 'public/apple-touch-icon.png'],
+  ['brand-mark/brand-mark.png', 'public/oxeegen-icon.png'],
+  ['brand-mark/brand-mark-dark.png', 'public/oxeegen-icon-dark.png']
 ]
 
 // In-app brand badge (BrandMark) and anything else the renderer shows.
 const SVG_COPIES = [
-  ['icon.svg', 'public/oxeegen-icon.svg'],
-  ['icon-dark.svg', 'public/oxeegen-icon-dark.svg'],
   // Titlebar and empty-chat wordmark (src/oxeegen/brand.tsx)
   ['wordmark/oxee-hermes-wordmark-light.svg', 'public/oxee-hermes-wordmark.svg'],
   ['wordmark/oxee-hermes-wordmark-dark.svg', 'public/oxee-hermes-wordmark-dark.svg'],
@@ -40,9 +45,10 @@ const SVG_COPIES = [
 
 const svg = name => fs.readFileSync(path.join(SRC, name), 'utf8')
 
-// White glyph on a transparent 1024 canvas, at its in-tile position: the Icon
-// Composer art layer sits over the package's own fill.
-const glyphArt = svg('icon-mono.svg').replace(/viewBox="[^"]*"/, 'viewBox="0 0 1024 1024"')
+// Icon Composer layers on a transparent 1024 canvas: the mark itself over the package's fill, and
+// its white silhouette for the tinted appearance.
+const markArt = svg('icon.svg')
+const monoArt = svg('icon-mono.svg')
 
 async function render(page, markup, file, width, height, inset = Math.min(width, height)) {
   await page.setViewportSize({ width, height })
@@ -63,8 +69,12 @@ function pngSize(file) {
 }
 
 ;(async () => {
-  for (const [from, to] of [...COPIES, ...SVG_COPIES]) {
-    fs.copyFileSync(path.join(from.endsWith('.svg') ? SRC : GEN, from), path.join(DESKTOP, to))
+  for (const [from, to] of COPIES) {
+    fs.copyFileSync(path.join(GEN, from), path.join(DESKTOP, to))
+  }
+
+  for (const [from, to] of [...BRAND_COPIES, ...SVG_COPIES]) {
+    fs.copyFileSync(path.join(SRC, from), path.join(DESKTOP, to))
   }
 
   const browser = await chromium.launch()
@@ -81,17 +91,18 @@ function pngSize(file) {
     await render(page, tile, file, w, h, w === h ? w : Math.round(h * 0.7))
   }
 
-  // macOS 26 Icon Composer package: white glyph layers over the brand fill.
+  // macOS 26 Icon Composer package: the purple mark over a white (light) or ink (dark) fill; a
+  // purple fill would swallow it. The tinted appearance uses the white silhouette.
   const icon = path.join(DESKTOP, 'assets/icon.icon')
 
-  for (const name of ['art-light.png', 'art-dark.png', 'mono.png']) {
-    await render(page, glyphArt, path.join(icon, 'Assets', name), 1024, 1024)
+  for (const [name, art] of [['art-light.png', markArt], ['art-dark.png', markArt], ['mono.png', monoArt]]) {
+    await render(page, art, path.join(icon, 'Assets', name), 1024, 1024)
   }
 
   const manifest = JSON.parse(fs.readFileSync(path.join(icon, 'icon.json'), 'utf8'))
-  // #5E4AF5 (light) and the dark-tile ink #18181B, as Icon Composer sRGB floats.
+  // White (light) and the dark-tile ink #18181B, as Icon Composer sRGB floats.
   manifest['fill-specializations'] = [
-    { value: { solid: 'srgb:0.36863,0.29020,0.96078,1.00000' } },
+    { value: { solid: 'srgb:1.00000,1.00000,1.00000,1.00000' } },
     { appearance: 'dark', value: { solid: 'srgb:0.09412,0.09412,0.10588,1.00000' } }
   ]
   fs.writeFileSync(path.join(icon, 'icon.json'), JSON.stringify(manifest, null, 2) + '\n')

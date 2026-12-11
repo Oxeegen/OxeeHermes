@@ -306,22 +306,25 @@ describe('assets', () => {
     ['assets/icon.icns', 'icon.icns'],
     ['assets/icon-dark.png', 'icon-dark.png'],
     ['assets/icon-mac.png', 'icon-mac.png'],
-    ['packaging/dmg-volume.icns', 'icon.icns'],
-    ['public/apple-touch-icon.png', 'apple-touch-icon.png']
+    ['packaging/dmg-volume.icns', 'icon.icns']
   ])('%s is the Oxeegen icon (an upstream merge must not restore the official one)', (shipped, source) => {
     assert.ok(fs.readFileSync(path.join(DESKTOP, shipped)).equals(fs.readFileSync(path.join(generated, source))))
   })
 
-  test('the in-app brand marks are present', () => {
-    for (const file of ['public/oxeegen-icon.svg', 'public/oxeegen-icon-dark.svg']) {
-      assert.ok(fs.existsSync(path.join(DESKTOP, file)), file)
-    }
+  test.each([
+    ['public/apple-touch-icon.png', 'apple-touch-icon.png'],
+    ['public/oxeegen-icon.png', 'brand-mark.png'],
+    ['public/oxeegen-icon-dark.png', 'brand-mark-dark.png']
+  ])('%s is the brand mark', (shipped, source) => {
+    const marks = path.join(ROOT, 'oxeegen', 'assets', 'brand-mark')
+
+    assert.ok(fs.readFileSync(path.join(DESKTOP, shipped)).equals(fs.readFileSync(path.join(marks, source))))
   })
 
-  test('the macOS 26 icon package carries the Oxeegen fill', () => {
+  test('the macOS 26 icon package sets the Oxee mark on a white fill', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(DESKTOP, 'assets/icon.icon/icon.json'), 'utf8'))
 
-    assert.equal(manifest['fill-specializations'][0].value.solid, 'srgb:0.36863,0.29020,0.96078,1.00000')
+    assert.equal(manifest['fill-specializations'][0].value.solid, 'srgb:1.00000,1.00000,1.00000,1.00000')
   })
 })
 

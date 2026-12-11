@@ -18,7 +18,6 @@ jobs.push(['icon-dark.svg', 'icon-dark.png', 1024, 1024])
 jobs.push(['icon-dev.svg', 'icon-dev.png', 1024, 1024])
 jobs.push(['icon.svg', 'icon-mac.png', 1024, 824])
 jobs.push(['icon-dark.svg', 'icon-dark-mac.png', 1024, 824])
-jobs.push(['icon.svg', 'apple-touch-icon.png', 180, 180])
 for (const s of [16, 32, 64]) {
   jobs.push(['icon-mono.svg', `tray-${s}.png`, s, s])
   jobs.push(['icon-mono-black.svg', `trayTemplate-${s}.png`, s, s])
