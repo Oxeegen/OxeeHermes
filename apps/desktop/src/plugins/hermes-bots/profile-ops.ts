@@ -67,8 +67,20 @@ const avatarFaceOnly = new Set<string>()
  *  slots → a queue that never drained). */
 function requestAssetOnActiveSource<T>(bot: RosterRow, method: string, params: Record<string, unknown>) {
   const route = botConnectionRoute(bot)
+  const name = route ? route.targetProfile || route.profile : bot.name
 
-  return host.request<T>(method, { ...params, name: route ? route.targetProfile || route.profile : bot.name })
+  // Oxee Hermes: a row from another remote connection (the union roster) is not the active
+  // gateway's, which does not hold its profile. Its own gateway answers, on its default socket,
+  // as profiles.list did, so no backend is spawned per row.
+  if (route?.mode === 'remote' && route.connectionId !== (host.state.connectionId?.get?.() || null)) {
+    return host.requestProfile<T>(
+      { connectionId: route.connectionId, mode: 'remote', profile: 'default', targetProfile: 'default' },
+      method,
+      { ...params, name }
+    )
+  }
+
+  return host.request<T>(method, { ...params, name })
 }
 
 /** Backfill: local meta has art the server lacks -> profiles.set_asset.

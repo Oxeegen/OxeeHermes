@@ -127,9 +127,10 @@ HERMES_GATEWAY_2=Compta|https://compta.client.com       # sans jeton : chaque ut
 Le nom de chaque ligne est celui de la gateway **et** de son bot. Au démarrage, `oxeegen-gateways.ts`
 lit l'image (2 Mo au plus) et calcule une révision (hash du nom, de la description et de l'image).
 La ligne de connexion envoyée au renderer porte `adminAgent`. Le plugin Bots
-(`src/plugins/hermes-bots/oxeegen-admin-agents.ts`) crée alors le profil sur la gateway s'il manque
-(`profiles.create`, depuis `default`), puis pose l'avatar (`profiles.set_asset`) et le titre et la
-révision dans `ui_meta`. Un autre poste ou un démarrage suivant n'écrit rien tant que la révision
+(`src/plugins/hermes-bots/oxeegen-admin-agents.ts`) applique alors l'agent à l'agent propre de la
+gateway, son profil `default` : une gateway, un bot. Il pose la description (`profiles.configure`),
+l'avatar (`profiles.set_asset`), puis le titre et la révision dans `ui_meta`. L'âme, les discussions
+et les réglages de cet agent ne changent pas. Un autre poste ou un démarrage suivant n'écrit rien tant que la révision
 est la même. Le bot ne peut pas être supprimé par l'utilisateur.
 
 Sous macOS, le chemin équivalent est `/Library/Application Support/Oxee Hermes`, et sous Linux

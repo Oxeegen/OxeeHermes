@@ -32,8 +32,8 @@ function gateway(profiles: RosterRow[] = []) {
 }
 
 describe('the bots of the administrator gateways', () => {
-  test('a gateway without the bot gets it: profile, description, avatar and the name as its title', async () => {
-    const gw = gateway([{ name: 'default' }])
+  test("the administrator's agent is the gateway's own agent: no second bot, its title, description and avatar", async () => {
+    const gw = gateway([{ name: 'default', description: '' }])
 
     const [plan] = adminAgentPlans([
       {
@@ -43,17 +43,13 @@ describe('the bots of the administrator gateways', () => {
       { id: 'mine' }
     ])
 
-    expect(plan).toMatchObject({ connectionId: 'support-client', slug: 'support-client' })
     await applyAdminAgent(plan, gw.request)
 
-    expect(gw.methods()).toEqual(['profiles.list', 'profiles.create', 'profiles.set_asset', 'profiles.configure'])
-    expect(gw.calls[1][1]).toMatchObject({
-      name: 'support-client',
-      description: 'Répond au support',
-      clone_from: 'default'
-    })
-    expect(gw.calls[2][1]).toEqual({ name: 'support-client', asset: 'avatar', data: IMAGE })
-    expect(gw.profiles[1].ui_meta?.['hermes-bots']).toMatchObject({
+    expect(gw.methods()).toEqual(['profiles.list', 'profiles.configure', 'profiles.set_asset', 'profiles.configure'])
+    expect(gw.profiles.map(profile => profile.name)).toEqual(['default'])
+    expect(gw.calls[1][1]).toEqual({ name: 'default', description: 'Répond au support' })
+    expect(gw.calls[2][1]).toEqual({ name: 'default', asset: 'avatar', data: IMAGE })
+    expect(gw.profiles[0].ui_meta?.['hermes-bots']).toMatchObject({
       title: 'Support Client',
       imageKind: 'photo',
       oxeegenRevision: 'r1'
@@ -64,12 +60,14 @@ describe('the bots of the administrator gateways', () => {
     expect(gw.methods().slice(4)).toEqual(['profiles.list'])
   })
 
-  test('a new revision updates the existing bot and keeps the user settings of its ui_meta', async () => {
+  test('a new revision keeps the user settings of its ui_meta, and no image leaves the look as it is', async () => {
     const gw = gateway([
       {
-        name: 'support-client',
+        name: 'default',
         description: 'old',
-        ui_meta: { 'hermes-bots': { pinned: true, sectionId: 's1', oxeegenRevision: 'r1' } as never }
+        ui_meta: {
+          'hermes-bots': { pinned: true, sectionId: 's1', imageKind: 'photo', oxeegenRevision: 'r1' } as never
+        }
       }
     ])
 
@@ -80,12 +78,12 @@ describe('the bots of the administrator gateways', () => {
     await applyAdminAgent(plan, gw.request)
 
     expect(gw.methods()).toEqual(['profiles.list', 'profiles.configure', 'profiles.configure'])
-    expect(gw.calls[1][1]).toEqual({ name: 'support-client', description: 'new' })
+    expect(gw.calls[1][1]).toEqual({ name: 'default', description: 'new' })
     expect(gw.profiles[0].ui_meta?.['hermes-bots']).toMatchObject({
       pinned: true,
       sectionId: 's1',
       title: 'Support Client',
-      imageKind: 'shape',
+      imageKind: 'photo',
       oxeegenRevision: 'r2'
     })
   })

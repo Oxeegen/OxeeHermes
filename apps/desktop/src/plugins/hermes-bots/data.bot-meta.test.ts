@@ -356,6 +356,32 @@ describe('server metadata reconciliation', () => {
     )
   })
 
+  it("asks a remote bot's own gateway for its photo, not the active one", async () => {
+    const photo = 'data:image/png;base64,remote-server-photo'
+
+    hostMock.request.mockResolvedValue({ found: false })
+    hostMock.requestProfile.mockResolvedValue({ data: photo, found: true })
+    pullServerAvatars([
+      {
+        connectionId: 'elminster',
+        has_avatar: true,
+        name: 'default',
+        remoteSource: true,
+        route: { connectionId: 'elminster', mode: 'remote', profile: 'default', targetProfile: 'default' }
+      } as RosterRow
+    ])
+
+    await vi.waitFor(() =>
+      expect(setPortalAgentAvatarMock).toHaveBeenCalledWith('default', { image: photo }, 'elminster')
+    )
+    expect(hostMock.requestProfile).toHaveBeenCalledWith(
+      { connectionId: 'elminster', mode: 'remote', profile: 'default', targetProfile: 'default' },
+      'profiles.get_asset',
+      { asset: 'avatar', name: 'default' }
+    )
+    expect(hostMock.request).not.toHaveBeenCalledWith('profiles.get_asset', expect.anything())
+  })
+
   it('drops the legacy scalar when authoritative groups say the membership is gone', () => {
     // A server-side `group: null` is represented by OMISSION, so retaining
     // the local scalar resurrects a membership another desktop just removed.

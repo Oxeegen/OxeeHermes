@@ -19,7 +19,7 @@
   stays out of the shell history. -Brave and -Firecrawl add the BRAVE_SEARCH_API_KEY and
   FIRECRAWL_API_KEY properties. -ApiKey, -BraveKey and -FirecrawlKey take them on the command
   line for scripted runs. -Gateway adds remote gateways (HERMES_GATEWAYS), one hashtable each:
-    Name         the gateway's name and its agent's: the app creates a bot of that name on it
+    Name         the gateway's name and its agent's: the app gives it to the gateway's own agent
     Url          https://...
     Image        optional: the bot's image (PNG, JPEG, GIF or BMP), an http(s) URL or a file on
                  this computer (absolute, or relative to the current folder), read now and shrunk

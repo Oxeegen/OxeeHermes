@@ -23,8 +23,9 @@ import { MACHINE_CONFIG_FILE, machineConfigDir, parseEnv } from './oxeegen-manag
  *   HERMES_GATEWAY_1_IMAGE=gateway-1.png                     (optional: a file next to the machine file)
  *   HERMES_GATEWAY_2=Compta|https://compta.client.com        (no token: each user signs in)
  *
- * The name is the gateway's and its agent's: the Bots plugin (oxeegen-admin-agents.ts) makes sure
- * the gateway serves a bot of that name, with that description and that image as its avatar.
+ * The name is the gateway's and its agent's: the Bots plugin (oxeegen-admin-agents.ts) gives the
+ * gateway's own agent (its default profile) that name as its title, that description and that
+ * image as its avatar. One gateway, one bot.
  *
  * At every start the saved-gateways list is brought in line with the file: added, updated, put back
  * if it was removed, withdrawn when its line goes. `oxeegen-gateways.json` in userData remembers
