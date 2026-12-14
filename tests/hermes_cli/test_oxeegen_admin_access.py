@@ -25,14 +25,13 @@ def _hash(password: str) -> str:
 
 @pytest.fixture
 def admin_scope(tmp_path, monkeypatch):
-    """A managed scope as the desktop composes it for OXEEGEN_ADMIN_USERNAME=admin on port 9119."""
+    """A managed scope as the desktop composes it for an administration password (username admin)."""
     password_hash = _hash("s3cret-admin")
     managed = tmp_path / "managed"
     shutil.copytree(ROOT / "oxeegen" / "managed", managed)
     with (managed / "config.yaml").open("a", encoding="utf-8") as config:
         config.write(
             "\n# Set by the administrator in oxeegen.env: administration over the local network.\n"
-            "webapp:\n  enabled: true\n  host: 0.0.0.0\n  port: 9119\n"
             f'dashboard:\n  basic_auth:\n    username: "admin"\n    password_hash: "{password_hash}"\n')
     monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
     for name in ("USERNAME", "PASSWORD", "PASSWORD_HASH"):
@@ -41,13 +40,10 @@ def admin_scope(tmp_path, monkeypatch):
     return password_hash
 
 
-def test_the_webapp_listens_on_every_address_on_9119(admin_scope):
+def test_the_gateway_webapp_stays_off_so_the_dashboard_has_9119(admin_scope):
     from gateway.webapp_listener import webapp_settings
 
-    settings = webapp_settings(get_hermes_home())
-
-    assert settings.enabled and settings.reason is None
-    assert settings.bind == ("0.0.0.0", 9119)
+    assert not webapp_settings(get_hermes_home()).enabled
 
 
 def test_the_administrator_signs_in_with_the_password_the_msi_hashed(admin_scope):
@@ -61,13 +57,10 @@ def test_the_administrator_signs_in_with_the_password_the_msi_hashed(admin_scope
     assert not _verify_password("s3cret-admin ", settings["password_hash"])
 
 
-def test_a_user_config_cannot_open_another_listener_or_swap_the_password(admin_scope):
-    from gateway.webapp_listener import webapp_settings
+def test_a_user_config_cannot_swap_the_administrator_password(admin_scope):
     from plugins.dashboard_auth.basic import _settings
 
     (get_hermes_home() / "config.yaml").write_text(
-        "webapp:\n  host: 127.0.0.1\n  port: 9200\n"
         "dashboard:\n  basic_auth:\n    username: me\n    password: mine\n", encoding="utf-8")
 
-    assert webapp_settings(get_hermes_home()).bind == ("0.0.0.0", 9119)
     assert (_settings()["username"], _settings()["password_hash"]) == ("admin", admin_scope)

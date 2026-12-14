@@ -115,8 +115,9 @@ export function parseMachineConfig(text: string, spec: OxeegenSpec): MachineConn
   return { apiKey, region }
 }
 
-/** Remote administration: the backend serves the Webapp on every address of the computer, behind
- *  a username / password sign-in, so an administrator reaches it at http://<computer>:<port>. The
+/** Remote administration: the app runs the Hermes dashboard on every address of the computer, behind
+ *  a username / password sign-in, so an administrator reaches it at http://<computer>:9119
+ *  (oxeegen-admin-dashboard.ts). The
  *  file holds the password's scrypt hash only (it is readable by every user of the computer); the
  *  .msi computes it from OXEEGEN_ADMIN_PASSWORD (oxeegen-machine-config.ps1). */
 export const ADMIN_PORT = 9119
@@ -154,15 +155,12 @@ export function parseMachineAdminAccess(text: string): MachineAdminAccess | null
   return { passwordHash, port: ADMIN_PORT, username }
 }
 
-/** The managed config.yaml lines that open the Webapp to the network behind that sign-in. */
+/** The managed config.yaml lines of that sign-in, which Hermes requires to bind beyond loopback. */
 export function adminAccessConfig(access: MachineAdminAccess, machineFile: string): string {
   return [
     '',
-    `# Set by the administrator in ${machineFile}: administration over the local network.`,
-    'webapp:',
-    '  enabled: true',
-    '  host: 0.0.0.0',
-    `  port: ${access.port}`,
+    `# Set by the administrator in ${machineFile}: the sign-in of the dashboard the app opens to the`,
+    '# local network (oxeegen-admin-dashboard.ts).',
     'dashboard:',
     '  basic_auth:',
     `    username: ${JSON.stringify(access.username)}`,

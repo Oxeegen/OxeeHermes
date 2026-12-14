@@ -454,6 +454,7 @@ import {
 } from './oauth-rest-request'
 import { requestWithSessionCookieRecovery, type SessionCookieOwner } from './oauth-session-recovery'
 import { wireOauthSessionResponse } from './oauth-session-response'
+import { createAdminDashboard } from './oxeegen-admin-dashboard'
 import { createAdminGateways, machineConfigFile } from './oxeegen-gateways'
 import { applyOxeegenManagedScope } from './oxeegen-managed'
 import { retireSetupInstall } from './oxeegen-retire-setup'
@@ -1986,6 +1987,15 @@ const adminGateways = createAdminGateways({
   read: () => gatewayConnectionsStore.readStrict(),
   write: registry => writeDesktopConnectionsRegistry(registry),
   writeSecretFile: (file, text) => writeSecretFileAtomic(file, text),
+  log: message => rememberLog(message)
+})
+
+// Oxeegen: the dashboard on the local network for an administrator (oxeegen-admin-dashboard.ts).
+const adminDashboard = createAdminDashboard({
+  machineFile: machineConfigFile(app.isPackaged, SOURCE_REPO_ROOT),
+  resolve: args => resolveHermesBackend(args),
+  spawn: (command, args, options) => spawn(command, args, options),
+  stop: child => stopBackendChildImpl(child, { forceKillProcessTree, isWindows: IS_WINDOWS }),
   log: message => rememberLog(message)
 })
 
@@ -11363,6 +11373,7 @@ async function startHermes(requestedProfile?: string, inheritsPrimary = false) {
   })
 
   backendConnectionState.setPromise(connectionAttempt, connectionPromise)
+  connectionPromise.then(connection => adminDashboard.backendReady(connection), () => undefined)
 
   return connectionPromise
 }
@@ -15811,6 +15822,7 @@ app.on('before-quit', () => {
 // Close the pooled keep-alive sockets on quit so lingering connections can't
 // hold the event loop open or leak FDs past app teardown.
 app.on('will-quit', () => {
+  adminDashboard.stop()
   closeGatewayTicketBridges()
   killTimedGitChildren()
   sshIsolatedKeepalives.stopAll()

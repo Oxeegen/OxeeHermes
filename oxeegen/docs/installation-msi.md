@@ -109,8 +109,8 @@ Start-Process msiexec.exe -Wait -ArgumentList '/i "C:\chemin\fichier.msi" /qn OX
 
 ### Accès administrateur par le réseau local
 
-Pour le support et l'administration (postes VDI par exemple), le backend de chaque poste peut être
-joignable depuis le réseau local, derrière un identifiant et un mot de passe :
+Pour le support et l'administration (postes VDI par exemple), le dashboard Hermes de chaque poste
+peut être joignable depuis le réseau local, derrière un identifiant et un mot de passe :
 
 ```powershell
 msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... OXEEGEN_ADMIN_PASSWORD=...
@@ -119,10 +119,14 @@ msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 L'identifiant est `admin`, sauf si `OXEEGEN_ADMIN_USERNAME` en donne un autre. Le port est toujours 9119.
 
 - L'administrateur ouvre `http://<adresse-du-poste>:9119` dans un navigateur, se connecte, et
-  retrouve l'Oxee Hermes de l'utilisateur : conversations, réglages, agents. C'est la webapp que
-  sert le backend de l'application (celle qui remplace l'ancien `hermes dashboard`).
-- **Le backend écoute sur toutes les adresses du poste** (`0.0.0.0`) : inutile de connaître l'IP à
-  l'installation. Il ne tourne que **pendant que l'application est ouverte**.
+  retrouve le dashboard Hermes de l'utilisateur (`hermes dashboard`) : sessions, fichiers, modèles,
+  journaux, tâches planifiées, skills, plugins, MCP, canaux, appairage, profils, état de la gateway.
+- **Le dashboard écoute sur toutes les adresses du poste** (`0.0.0.0`) : inutile de connaître l'IP
+  à l'installation. L'application le démarre une fois son backend prêt et l'arrête en se fermant :
+  il ne tourne que **pendant que l'application est ouverte**. Son activité est dans le journal de
+  l'application (lignes `[admin-dashboard]`).
+- Le dashboard est marqué « déprécié » par Hermes, qui le remplace peu à peu par la webapp de la
+  gateway : il reste fourni dans cette version.
 - **Le mot de passe n'est jamais stocké en clair** : l'installeur en calcule l'empreinte (scrypt)
   avec le Python de l'application et n'écrit qu'elle dans le fichier machine (§ 4), lisible par
   tous les utilisateurs du poste. La propriété est masquée dans les journaux msiexec.
