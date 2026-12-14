@@ -112,14 +112,14 @@ export const OXEEGEN_FIRST_RUN_CHAT = false
  *  updates with the app, so the app never checks a backend for updates. */
 export const OXEEGEN_REMOTE_BACKEND_UPDATES = false
 
-/** Rows the managed scope sets: shown as their value, from oxeegen.json, with no editor. */
-export const OXEEGEN_PINNED_SETTING_FIELDS: ReadonlyMap<string, { label: 'sttModel' | 'ttsModel'; value: string }> =
-  new Map([
-    ['stt.openai.model', { label: 'sttModel', value: OXEEGEN.sttModel }],
-    ['tts.openai.model', { label: 'ttsModel', value: OXEEGEN.ttsModel }]
-  ])
+/** Rows the managed scope sets: shown as their effective value (the TTS model is the active
+ *  region's), with no editor. */
+export const OXEEGEN_PINNED_SETTING_FIELDS: ReadonlyMap<string, 'sttModel' | 'ttsModel'> = new Map([
+  ['stt.openai.model', 'sttModel'],
+  ['tts.openai.model', 'ttsModel']
+])
 
-/** The TTS voice row: the voxee voices from oxeegen.json, grouped by gender (voice-field.tsx). */
+/** The TTS voice row: the active region's voices from oxeegen.json, grouped by gender (voice-field.tsx). */
 export const OXEEGEN_VOICE_SETTING_FIELD = 'tts.openai.voice'
 
 /** Nous Portal is not offered as an account (Oxeegen serves the models); one already signed in stays

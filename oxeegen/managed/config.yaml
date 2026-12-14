@@ -8,23 +8,26 @@
 
 # Voice is chained: Oxeegen STT -> Hermes turn -> Oxeegen TTS, on Oxeegen's OpenAI-compatible
 # audio API with the same key and region. Settings > Voice hides these choices (settings-policy.ts).
-# The TTS voice is the user's pick (default tts.openai.voice in hermes_cli/config_defaults.py).
+# Live dictation streams to the realtime STT model. The TTS model is the region's own
+# (OXEEGEN_TTS_MODEL, derived from the region like the endpoint); the TTS voice is the
+# user's pick, defaulting to the region's (OXEEGEN_TTS_VOICE, managed defaults.yaml).
 voice:
   voice_chat_mode: chained
 stt:
   enabled: true
-  streaming: false
+  streaming: true
   provider: openai
   openai:
     api_key: "${OXEEGEN_API_KEY}"
     base_url: "${OXEEGEN_BASE_URL}"
     model: voxee-stt
+    streaming_model: voxee-stt-realtime
 tts:
   provider: openai
   openai:
     api_key: "${OXEEGEN_API_KEY}"
     base_url: "${OXEEGEN_BASE_URL}"
-    model: voxee-tts-pro
+    model: "${OXEEGEN_TTS_MODEL}"
 
 # Nothing is reported to Nous.
 telemetry:

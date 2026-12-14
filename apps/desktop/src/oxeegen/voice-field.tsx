@@ -4,7 +4,7 @@ import type { ReactElement } from 'react'
 import { ListRow } from '@/app/settings/primitives'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-import { OXEEGEN, OXEEGEN_VOICES, type OxeegenVoice } from './config'
+import { type OxeegenVoice, oxeegenVoiceRegion } from './config'
 import { useOxeegenStrings } from './strings'
 
 const GENDER_ICON = {
@@ -12,10 +12,19 @@ const GENDER_ICON = {
   male: <IconGenderMale aria-hidden className="size-4 shrink-0 text-sky-500" />
 } satisfies Record<OxeegenVoice['gender'], ReactElement>
 
-/** Settings > Voice > Speech > Voice: the voxee voices, women then men, each marked by gender. */
-export function OxeegenVoiceField({ onChange, value }: { onChange: (value: string) => void; value: unknown }): ReactElement {
+interface OxeegenVoiceFieldProps {
+  onChange: (value: string) => void
+  /** The effective tts.openai.model: it names the active region, whose voices are offered. */
+  ttsModel: unknown
+  value: unknown
+}
+
+/** Settings > Voice > Speech > Voice: the active region's voices, women then men, each marked by
+ *  gender. A voice of another region (left from before a region change) shows the default. */
+export function OxeegenVoiceField({ onChange, ttsModel, value }: OxeegenVoiceFieldProps): ReactElement {
   const s = useOxeegenStrings()
-  const current = typeof value === 'string' && value ? value : OXEEGEN.ttsVoice
+  const { ttsVoice, ttsVoices } = oxeegenVoiceRegion(ttsModel).voice
+  const current = ttsVoices.some(voice => voice.id === value) ? (value as string) : ttsVoice
 
   const groups: [string, OxeegenVoice['gender']][] = [
     [s.ttsVoicesFemale, 'female'],
@@ -33,7 +42,7 @@ export function OxeegenVoiceField({ onChange, value }: { onChange: (value: strin
             {groups.map(([label, gender]) => (
               <SelectGroup key={gender}>
                 <SelectLabel>{label}</SelectLabel>
-                {OXEEGEN_VOICES.filter(voice => voice.gender === gender).map(voice => (
+                {ttsVoices.filter(voice => voice.gender === gender).map(voice => (
                   <SelectItem key={voice.id} value={voice.id}>
                     <span className="inline-flex items-center gap-2">
                       {GENDER_ICON[voice.gender]}

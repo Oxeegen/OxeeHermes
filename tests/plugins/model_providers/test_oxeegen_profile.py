@@ -18,7 +18,8 @@ EU, US = CONFIG["regions"]["eu"], CONFIG["regions"]["us"]
 
 @pytest.fixture
 def oxeegen(monkeypatch):
-    for var in ("OXEEGEN_API_KEY", "OXEEGEN_BASE_URL", "OXEEGEN_REGION", EU["api_key_env"], US["api_key_env"]):
+    for var in ("OXEEGEN_API_KEY", "OXEEGEN_BASE_URL", "OXEEGEN_REGION", "OXEEGEN_TTS_MODEL", "OXEEGEN_TTS_VOICE",
+                EU["api_key_env"], US["api_key_env"]):
         monkeypatch.delenv(var, raising=False)
     spec = importlib.util.spec_from_file_location("oxeegen_provider_under_test", PLUGIN_DIR / "__init__.py")
     module = importlib.util.module_from_spec(spec)
@@ -48,6 +49,21 @@ def test_region_selects_its_endpoint_and_its_own_key(oxeegen):
     on_disk = _read_env(env)
     assert on_disk["OXEEGEN_BASE_URL"] == US["base_url"]
     assert on_disk["OXEEGEN_API_KEY"] == "sk-us"
+
+
+def test_region_selects_its_tts_model_and_default_voice(oxeegen):
+    env = _write_env({"OXEEGEN_REGION": "us", US["api_key_env"]: "sk-us"})
+
+    oxeegen.sync_active_region()
+
+    assert (os.environ["OXEEGEN_TTS_MODEL"], os.environ["OXEEGEN_TTS_VOICE"]) == ("voxee-tts-mini", "af_heart")
+    assert _read_env(env)["OXEEGEN_TTS_MODEL"] == "voxee-tts-mini"
+
+    _write_env({"OXEEGEN_REGION": "eu", EU["api_key_env"]: "sk-eu", "OXEEGEN_TTS_MODEL": "voxee-tts-mini"})
+
+    oxeegen.sync_active_region()
+
+    assert (os.environ["OXEEGEN_TTS_MODEL"], os.environ["OXEEGEN_TTS_VOICE"]) == ("voxee-tts-pro", "fr_chloe")
 
 
 def test_a_stale_endpoint_in_env_is_rewritten_from_the_region(oxeegen):

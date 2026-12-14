@@ -14,6 +14,9 @@ def oxeegen_managed(monkeypatch):
     monkeypatch.setenv("HERMES_MANAGED_DIR", str(MANAGED_DIR))
     monkeypatch.setenv("OXEEGEN_API_KEY", "sk-oxeegen-test")
     monkeypatch.setenv("OXEEGEN_BASE_URL", "https://us.api.oxeegen.com/v1")
+    # What the provider plugin derives from the US region (test_oxeegen_profile.py).
+    monkeypatch.setenv("OXEEGEN_TTS_MODEL", "voxee-tts-mini")
+    monkeypatch.setenv("OXEEGEN_TTS_VOICE", "af_heart")
 
 
 def _write_user_config(body: str) -> None:
@@ -81,40 +84,48 @@ def test_voice_uses_the_oxeegen_key_and_region(oxeegen_managed):
         assert cfg[section]["openai"]["base_url"] == "https://us.api.oxeegen.com/v1"
 
 
-def test_voice_stays_chained_with_recognition_on(oxeegen_managed):
+def test_voice_stays_chained_with_live_recognition_on(oxeegen_managed):
     """Settings > Voice hides these switches, so a stale user value must not survive."""
     from hermes_cli.config import load_config
 
     _write_user_config(
         "voice:\n  voice_chat_mode: gpt-live\n"
-        "stt:\n  enabled: false\n  streaming: true\n"
+        "stt:\n  enabled: false\n  streaming: false\n  openai:\n    streaming_model: gpt-realtime\n"
     )
 
     cfg = load_config()
 
     assert cfg["voice"]["voice_chat_mode"] == "chained"
     assert cfg["stt"]["enabled"] is True
-    assert cfg["stt"]["streaming"] is False
+    assert cfg["stt"]["streaming"] is True
     assert cfg["stt"]["openai"]["model"] == "voxee-stt"
+    assert cfg["stt"]["openai"]["streaming_model"] == "voxee-stt-realtime"
 
 
-def test_the_tts_voice_is_the_users_pick_defaulting_to_oxeegen_json(oxeegen_managed):
-    """The managed scope pins the TTS model, not the voice: Settings > Voice > Speech offers the voxee voices."""
-    import json
-
+def test_the_tts_model_is_the_regions_and_the_voice_defaults_to_the_regions(oxeegen_managed):
+    """The managed scope pins the region's TTS model, not the voice: Settings > Voice > Speech offers
+    the region's voices and the user's pick wins."""
     from hermes_cli.config import load_config
-    from hermes_cli.config_defaults import DEFAULT_CONFIG
 
-    voice = json.loads((MANAGED_DIR.parents[1] / "plugins/model-providers/oxeegen/oxeegen.json").read_text("utf-8"))["voice"]
-    assert DEFAULT_CONFIG["tts"]["openai"]["voice"] == voice["tts_voice"]
-    assert voice["tts_voice"] in {v["id"] for v in voice["tts_voices"]}
-
-    _write_user_config("tts:\n  openai:\n    voice: fr_theo\n    model: tts-1\n")
+    _write_user_config("tts:\n  openai:\n    model: tts-1\n")
 
     cfg = load_config()
 
-    assert cfg["tts"]["openai"]["voice"] == "fr_theo"
-    assert cfg["tts"]["openai"]["model"] == voice["tts_model"]
+    assert cfg["tts"]["openai"]["model"] == "voxee-tts-mini"
+    assert cfg["tts"]["openai"]["voice"] == "af_heart"
+
+    _write_user_config("tts:\n  openai:\n    voice: am_michael\n")
+
+    assert load_config()["tts"]["openai"]["voice"] == "am_michael"
+
+
+def test_each_regions_default_voice_is_one_of_its_voices():
+    import json
+
+    regions = json.loads((MANAGED_DIR.parents[1] / "plugins/model-providers/oxeegen/oxeegen.json").read_text("utf-8"))["regions"]
+
+    for region in regions.values():
+        assert region["voice"]["tts_voice"] in {v["id"] for v in region["voice"]["tts_voices"]}
 
 
 def test_shipped_managed_scope_is_generated_from_oxeegen_json():

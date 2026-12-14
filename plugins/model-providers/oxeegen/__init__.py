@@ -6,9 +6,11 @@ valid in its region only). The user's choice lives in ``.env`` as a region id
 desktop's Oxeegen settings. Endpoints live only in ``oxeegen.json`` next to this file.
 
 The runtime resolver and the managed scope's voice routing read one ACTIVE pair —
-``OXEEGEN_API_KEY`` / ``OXEEGEN_BASE_URL``. It is derived from the region here, on every backend
-start (and by the desktop on save), so an endpoint changed in ``oxeegen.json`` reaches every
-install with the next app update instead of staying frozen in each user's ``.env``. A single slug
+``OXEEGEN_API_KEY`` / ``OXEEGEN_BASE_URL``, plus the region's text-to-speech model and default
+voice (``voice.tts_model_env`` / ``voice.tts_voice_env``: each region runs its own TTS model with
+its own voices). They are derived from the region here, on every backend start (and by the
+desktop on save), so an endpoint or model changed in ``oxeegen.json`` reaches every install with
+the next app update instead of staying frozen in each user's ``.env``. A single slug
 lets the managed scope pin ``model.provider: oxeegen``.
 """
 
@@ -39,12 +41,24 @@ def active_pair(env: dict[str, str]) -> tuple[str, str]:
     return region["base_url"], env.get(region["api_key_env"], "")
 
 
+def region_settings(env: dict[str, str]) -> dict[str, str]:
+    """The non-secret values derived from the region named in ``env``: endpoint, TTS model and
+    default TTS voice, keyed by the env var the managed scope reads them from."""
+    region = _REGIONS[region_id(env.get(_CONFIG["region_env"]))]
+    voice = _CONFIG["voice"]
+    return {
+        _CONFIG["base_url_env"]: region["base_url"],
+        voice["tts_model_env"]: region["voice"]["tts_model"],
+        voice["tts_voice_env"]: region["voice"]["tts_voice"],
+    }
+
+
 def sync_active_region() -> None:
-    """Derive the active ``OXEEGEN_BASE_URL`` / ``OXEEGEN_API_KEY`` from the stored region into the
-    process env, and rewrite stale copies in ``.env`` (a later ``reload.env`` would otherwise bring
+    """Derive the active ``OXEEGEN_BASE_URL`` / ``OXEEGEN_API_KEY`` and the region's TTS model and
+    voice (``region_settings``) from the stored region into the process env, and rewrite stale copies in ``.env`` (a later ``reload.env`` would otherwise bring
     them back). Installs that never stored a region are left as they are. Never raises: a provider
     import must not fail on an unreadable ``.env``."""
-    url_env, key_env, region_env = _CONFIG["base_url_env"], _CONFIG["api_key_env"], _CONFIG["region_env"]
+    key_env, region_env = _CONFIG["api_key_env"], _CONFIG["region_env"]
     try:
         from hermes_cli.config import load_env, remove_env_value, save_env_value
         from hermes_cli.managed_scope import load_managed_env
@@ -54,16 +68,17 @@ def sync_active_region() -> None:
         # .env is left alone, and the managed overlay already refuses writes to these keys.
         managed = load_managed_env()
         if region_env in managed:
-            url, key = active_pair(managed)
-            _publish_pair(url_env, url, key_env, key)
+            _publish(region_settings(managed), key_env, active_pair(managed)[1])
             return
         on_disk = load_env()
         if region_env not in on_disk:
-            os.environ.setdefault(url_env, active_pair(on_disk)[0])
+            for name, value in region_settings(on_disk).items():
+                os.environ.setdefault(name, value)
             return
-        url, key = active_pair(on_disk)
-        if on_disk.get(url_env) != url:
-            save_env_value(url_env, url)
+        settings, key = region_settings(on_disk), active_pair(on_disk)[1]
+        for name, value in settings.items():
+            if on_disk.get(name) != value:
+                save_env_value(name, value)
         if key and on_disk.get(key_env) != key:
             save_env_value(key_env, key)
         elif not key and key_env in on_disk:
@@ -71,11 +86,11 @@ def sync_active_region() -> None:
     except Exception:
         logger.warning("oxeegen: could not reconcile the active region in .env", exc_info=True)
         return
-    _publish_pair(url_env, url, key_env, key)
+    _publish(settings, key_env, key)
 
 
-def _publish_pair(url_env: str, url: str, key_env: str, key: str) -> None:
-    os.environ[url_env] = url
+def _publish(settings: dict[str, str], key_env: str, key: str) -> None:
+    os.environ.update(settings)
     if key:
         os.environ[key_env] = key
     else:

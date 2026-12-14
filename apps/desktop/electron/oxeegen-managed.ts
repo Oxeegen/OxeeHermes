@@ -58,6 +58,7 @@ export function machineConfigDir(platform: NodeJS.Platform, env: NodeJS.ProcessE
 interface RegionSpec {
   api_key_env: string
   base_url: string
+  voice: { tts_model: string; tts_voice: string }
 }
 
 /** The fields of plugins/model-providers/oxeegen/oxeegen.json used here. */
@@ -66,6 +67,7 @@ export interface OxeegenSpec {
   base_url_env: string
   region_env: string
   regions: Record<string, RegionSpec>
+  voice: { tts_model_env: string; tts_voice_env: string }
 }
 
 export interface MachineConnection {
@@ -192,7 +194,9 @@ export function oxeegenManagedScope(options: {
             `${spec.region_env}=${connection.region}`,
             `${region.api_key_env}=${connection.apiKey}`,
             `${spec.api_key_env}=${connection.apiKey}`,
-            `${spec.base_url_env}=${region.base_url}`
+            `${spec.base_url_env}=${region.base_url}`,
+            `${spec.voice.tts_model_env}=${region.voice.tts_model}`,
+            `${spec.voice.tts_voice_env}=${region.voice.tts_voice}`
           ]
         : []),
       ...toolKeys,

@@ -6,12 +6,27 @@ import raw from '../../../../plugins/model-providers/oxeegen/oxeegen.json'
 
 export type OxeegenRegionId = keyof typeof raw.regions
 
+export interface OxeegenVoice {
+  id: string
+  name: string
+  gender: 'female' | 'male'
+}
+
+/** Each region runs its own text-to-speech model, with its own voices. */
+export interface OxeegenRegionVoice {
+  ttsModel: string
+  /** The default; the user picks another among `ttsVoices`, nothing pins it. */
+  ttsVoice: string
+  ttsVoices: readonly OxeegenVoice[]
+}
+
 export interface OxeegenRegion {
   /** Each region has its own key; a key is valid in its region only. */
   apiKeyEnv: string
   baseUrl: string
   id: OxeegenRegionId
   label: string
+  voice: OxeegenRegionVoice
 }
 
 export const OXEEGEN = {
@@ -24,26 +39,23 @@ export const OXEEGEN = {
   mainModel: raw.models.main,
   provider: raw.provider,
   sttModel: raw.voice.stt_model,
-  ttsModel: raw.voice.tts_model,
-  ttsVoice: raw.voice.tts_voice,
+  /** The ACTIVE region's TTS model and default voice, derived like the endpoint. */
+  ttsModelEnv: raw.voice.tts_model_env,
+  ttsVoiceEnv: raw.voice.tts_voice_env,
   signupUrl: raw.signup_url,
   desktopPluginsEnabled: raw.desktop_plugins_enabled
 } as const
-
-export interface OxeegenVoice {
-  id: string
-  name: string
-  gender: 'female' | 'male'
-}
-
-/** The voxee voices Settings > Voice > Speech offers, in oxeegen.json order. */
-export const OXEEGEN_VOICES: readonly OxeegenVoice[] = raw.voice.tts_voices as OxeegenVoice[]
 
 export const OXEEGEN_REGIONS: readonly OxeegenRegion[] = (Object.keys(raw.regions) as OxeegenRegionId[]).map(id => ({
   apiKeyEnv: raw.regions[id].api_key_env,
   baseUrl: raw.regions[id].base_url,
   id,
-  label: raw.regions[id].label
+  label: raw.regions[id].label,
+  voice: {
+    ttsModel: raw.regions[id].voice.tts_model,
+    ttsVoice: raw.regions[id].voice.tts_voice,
+    ttsVoices: raw.regions[id].voice.tts_voices as OxeegenVoice[]
+  }
 }))
 
 /** The stored region id when it names a known region, else null. */
@@ -55,4 +67,10 @@ export function parseRegion(value: null | string | undefined): null | OxeegenReg
 
 export function oxeegenRegion(id: OxeegenRegionId): OxeegenRegion {
   return OXEEGEN_REGIONS.find(region => region.id === id)!
+}
+
+/** The region whose TTS model the effective config runs (the managed scope derives it from the
+ *  stored region), else the default region. */
+export function oxeegenVoiceRegion(ttsModel: unknown): OxeegenRegion {
+  return OXEEGEN_REGIONS.find(region => region.voice.ttsModel === ttsModel) ?? oxeegenRegion(OXEEGEN.defaultRegion)
 }

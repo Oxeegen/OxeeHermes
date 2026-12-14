@@ -893,10 +893,11 @@ function ConfigSettingsInner({
   const renderField = ([key, field]: [string, ConfigFieldSchema]) => (
     <div className="scroll-mt-6 rounded-lg" id={`setting-field-${key}`} key={key}>
       {OXEEGEN_PINNED_SETTING_FIELDS.has(key) ? (
-        <OxeegenPinnedField schemaKey={key} />
+        <OxeegenPinnedField schemaKey={key} value={getNested(config, key)} />
       ) : key === OXEEGEN_VOICE_SETTING_FIELD ? (
         <OxeegenVoiceField
           onChange={value => updateConfig(setConfigField(config, key, value))}
+          ttsModel={getNested(config, 'tts.openai.model')}
           value={getNested(config, key)}
         />
       ) : key === 'delegation.model' ? (

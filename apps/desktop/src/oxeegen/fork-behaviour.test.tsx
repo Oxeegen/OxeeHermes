@@ -31,7 +31,9 @@ const hermesApi = vi.hoisted(() => ({
   env: {} as Record<string, string>,
   getEnvVars: vi.fn(async () => ({})),
   getHermesConfig: vi.fn(async () => hermesApi.config),
+  getHermesConfigRecord: vi.fn(async () => hermesApi.config),
   revealEnvVar: vi.fn(),
+  saveHermesConfig: vi.fn(async () => ({ ok: true })),
   setEnvVar: vi.fn()
 }))
 
@@ -39,7 +41,9 @@ vi.mock('@/hermes', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getEnvVars: hermesApi.getEnvVars,
   getHermesConfig: hermesApi.getHermesConfig,
+  getHermesConfigRecord: hermesApi.getHermesConfigRecord,
   revealEnvVar: hermesApi.revealEnvVar,
+  saveHermesConfig: hermesApi.saveHermesConfig,
   setEnvVar: hermesApi.setEnvVar
 }))
 
@@ -180,16 +184,29 @@ describe('region and keys', () => {
 
   const written = () => Object.fromEntries(hermesApi.setEnvVar.mock.calls.map(([key, value]) => [key, value]))
 
-  it('stores the region id, that region key, and the derived active pair', async () => {
+  it('stores the region id, that region key, and the derived active pair, TTS model and voice', async () => {
     await saveOxeegenConnection({ apiKey: 'sk-us', region: us.id }, requestGateway)
 
     expect(written()).toEqual({
       [us.apiKeyEnv]: 'sk-us',
       [OXEEGEN.regionEnv]: us.id,
       [OXEEGEN.baseUrlEnv]: us.baseUrl,
-      [OXEEGEN.apiKeyEnv]: 'sk-us'
+      [OXEEGEN.apiKeyEnv]: 'sk-us',
+      [OXEEGEN.ttsModelEnv]: 'voxee-tts-mini',
+      [OXEEGEN.ttsVoiceEnv]: 'af_heart'
     })
     expect(requestGateway).toHaveBeenCalledWith('reload.env')
+  })
+
+  it("drops a voice of the other region, keeps one of the target region's", async () => {
+    hermesApi.config = { tts: { openai: { voice: 'fr_theo' } } }
+    await saveOxeegenConnection({ apiKey: 'sk-us', region: us.id }, requestGateway)
+    expect(hermesApi.saveHermesConfig).toHaveBeenCalledWith({}, undefined, { unset: [['tts', 'openai', 'voice']] })
+
+    hermesApi.saveHermesConfig.mockClear()
+    await saveOxeegenConnection({ region: eu.id }, requestGateway)
+    expect(hermesApi.saveHermesConfig).not.toHaveBeenCalled()
+    hermesApi.config = {}
   })
 
   it('asks for a fresh readiness check once the key is in, so the status chip drops the pre-key error', async () => {
@@ -281,30 +298,38 @@ describe('voice', () => {
     expect(visible).toEqual(['voice.auto_tts', 'tts.openai.model', 'tts.openai.voice'])
   })
 
-  it('offers the voxee voices from oxeegen.json, women then men, defaulting to its tts_voice', async () => {
+  it("offers the active region's voices, women then men, defaulting to the region's voice", async () => {
     const { OxeegenVoiceField } = await import('./voice-field')
-    const { OXEEGEN_VOICES } = await import('./config')
+    const { oxeegenRegion } = await import('./config')
+    const eu = oxeegenRegion('eu').voice
+    const us = oxeegenRegion('us').voice
 
-    expect(OXEEGEN_VOICES.filter(voice => voice.gender === 'female')).toHaveLength(18)
-    expect(OXEEGEN_VOICES.filter(voice => voice.gender === 'male')).toHaveLength(17)
-    expect(new Set(OXEEGEN_VOICES.map(voice => voice.id)).size).toBe(OXEEGEN_VOICES.length)
-    expect(OXEEGEN.ttsVoice).toBe('fr_chloe')
+    expect(eu.ttsVoices.filter(voice => voice.gender === 'female')).toHaveLength(18)
+    expect(eu.ttsVoices.filter(voice => voice.gender === 'male')).toHaveLength(17)
+    expect(new Set(eu.ttsVoices.map(voice => voice.id)).size).toBe(eu.ttsVoices.length)
+    expect([eu.ttsModel, eu.ttsVoice]).toEqual(['voxee-tts-pro', 'fr_chloe'])
+    expect([us.ttsModel, us.ttsVoice]).toEqual(['voxee-tts-mini', 'af_heart'])
 
-    render(<OxeegenVoiceField onChange={vi.fn()} value="" />)
+    render(<OxeegenVoiceField onChange={vi.fn()} ttsModel="voxee-tts-pro" value="" />)
     expect(screen.getByRole('combobox', { name: 'Voice' }).textContent).toContain('Chloé')
     cleanup()
 
-    render(<OxeegenVoiceField onChange={vi.fn()} value="fr_theo" />)
+    render(<OxeegenVoiceField onChange={vi.fn()} ttsModel="voxee-tts-pro" value="fr_theo" />)
     expect(screen.getByRole('combobox', { name: 'Voice' }).textContent).toContain('Théo')
+    cleanup()
+
+    // A French voice kept from before a switch to the US region is not a US voice.
+    render(<OxeegenVoiceField onChange={vi.fn()} ttsModel="voxee-tts-mini" value="fr_theo" />)
+    expect(screen.getByRole('combobox', { name: 'Voice' }).textContent).toContain('Heart')
   })
 
-  it('shows the speech-to-text model from oxeegen.json, with no editor', async () => {
+  it('shows the effective speech models, with no editor', async () => {
     const { OxeegenPinnedField } = await import('./pinned-field')
 
-    render(<OxeegenPinnedField schemaKey="stt.openai.model" />)
+    render(<OxeegenPinnedField schemaKey="tts.openai.model" value="voxee-tts-mini" />)
 
-    expect(screen.getByText('Oxeegen STT model')).toBeTruthy()
-    expect(screen.getByText(OXEEGEN.sttModel)).toBeTruthy()
+    expect(screen.getByText('Oxeegen TTS model')).toBeTruthy()
+    expect(screen.getByText('voxee-tts-mini')).toBeTruthy()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
   })

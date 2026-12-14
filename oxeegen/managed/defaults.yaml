@@ -6,3 +6,8 @@
 model:
   provider: oxeegen
   default: Oxee-max
+
+# The region's default TTS voice; Settings > Voice > Speech offers that region's voices.
+tts:
+  openai:
+    voice: "${OXEEGEN_TTS_VOICE}"

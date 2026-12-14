@@ -33,23 +33,26 @@ def render(cfg: dict) -> str:
 
 # Voice is chained: Oxeegen STT -> Hermes turn -> Oxeegen TTS, on Oxeegen's OpenAI-compatible
 # audio API with the same key and region. Settings > Voice hides these choices (settings-policy.ts).
-# The TTS voice is the user's pick (default tts.openai.voice in hermes_cli/config_defaults.py).
+# Live dictation streams to the realtime STT model. The TTS model is the region's own
+# ({voice["tts_model_env"]}, derived from the region like the endpoint); the TTS voice is the
+# user's pick, defaulting to the region's ({voice["tts_voice_env"]}, managed defaults.yaml).
 voice:
   voice_chat_mode: chained
 stt:
   enabled: true
-  streaming: false
+  streaming: true
   provider: openai
   openai:
     api_key: "{key}"
     base_url: "{url}"
     model: {voice["stt_model"]}
+    streaming_model: {voice["stt_streaming_model"]}
 tts:
   provider: openai
   openai:
     api_key: "{key}"
     base_url: "{url}"
-    model: {voice["tts_model"]}
+    model: "${{{voice["tts_model_env"]}}}"
 
 # Nothing is reported to Nous.
 telemetry:
@@ -72,6 +75,11 @@ def render_defaults(cfg: dict) -> str:
 model:
   provider: {cfg["provider"]}
   default: {cfg["models"]["main"]}
+
+# The region's default TTS voice; Settings > Voice > Speech offers that region's voices.
+tts:
+  openai:
+    voice: "${{{cfg["voice"]["tts_voice_env"]}}}"
 """
 
 

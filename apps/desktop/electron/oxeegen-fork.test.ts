@@ -183,14 +183,15 @@ describe('machine configuration (administrator region and key)', () => {
     assert.equal(run(null).managed, path.join(ROOT, 'oxeegen', 'managed'))
   })
 
-  test("the administrator's region and key become managed values, the endpoint from oxeegen.json", () => {
+  test("the administrator's region and key become managed values, the endpoint and TTS model and voice from oxeegen.json", () => {
     const { logs, managed, outDir } = run('\uFEFF# set by IT\r\nOXEEGEN_REGION=US\r\nOXEEGEN_API_KEY="sk-admin"\r\n')
     const spec = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins/model-providers/oxeegen/oxeegen.json'), 'utf8'))
 
     assert.equal(managed, outDir)
     assert.equal(
       fs.readFileSync(path.join(outDir, '.env'), 'utf8'),
-      `OXEEGEN_REGION=us\nOXEEGEN_US_API_KEY=sk-admin\nOXEEGEN_API_KEY=sk-admin\nOXEEGEN_BASE_URL=${spec.regions.us.base_url}\n`
+      `OXEEGEN_REGION=us\nOXEEGEN_US_API_KEY=sk-admin\nOXEEGEN_API_KEY=sk-admin\nOXEEGEN_BASE_URL=${spec.regions.us.base_url}\n` +
+        `OXEEGEN_TTS_MODEL=voxee-tts-mini\nOXEEGEN_TTS_VOICE=af_heart\n`
     )
     const config = fs.readFileSync(path.join(outDir, 'config.yaml'), 'utf8')
     assert.ok(config.startsWith(fs.readFileSync(path.join(ROOT, 'oxeegen/managed/config.yaml'), 'utf8').trimEnd()))

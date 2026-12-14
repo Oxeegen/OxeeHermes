@@ -1082,7 +1082,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "openai": {
             "model": "gpt-4o-mini-tts",
             # gpt-4o-mini-tts: alloy ash ballad cedar coral echo fable marin nova onyx sage shimmer verse.
-            # Oxee Hermes: a voxee voice, voice.tts_voice of oxeegen.json.
+            # Oxee Hermes: the Europe region's voxee voice; the managed defaults.yaml replaces it with
+            # the active region's default (regions.<id>.voice.tts_voice of oxeegen.json).
             "voice": "fr_chloe",
             "instructions": "Speak warmly and conversationally, at a natural, relaxed pace.",
             # Body field for compatible servers whose cloned voices demand it (400 consent_required).
