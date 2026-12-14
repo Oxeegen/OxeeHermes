@@ -39,6 +39,9 @@ export function oxeegenManagedDir(roots: ReadonlyArray<null | string | undefined
  *   BRAVE_SEARCH_API_KEY=...       (optional: web search keys for every user)
  *   FIRECRAWL_API_KEY=fc-...
  *   HERMES_GATEWAY_1=Name|https://gateway|token   (optional: remote gateways, see oxeegen-gateways.ts)
+ *   OXEEGEN_ADMIN_USERNAME=admin   (optional: administration over the local network, see
+ *   OXEEGEN_ADMIN_PASSWORD_HASH=scrypt$16384$8$1$...$...    parseMachineAdminAccess)
+ *   OXEEGEN_ADMIN_PORT=9119
  */
 export const MACHINE_CONFIG_FILE = 'oxeegen.env'
 
@@ -113,6 +116,68 @@ export function parseMachineConfig(text: string, spec: OxeegenSpec): MachineConn
   return { apiKey, region }
 }
 
+/** Remote administration: the backend serves the Webapp on every address of the computer, behind
+ *  a username / password sign-in, so an administrator reaches it at http://<computer>:<port>. The
+ *  file holds the password's scrypt hash only (it is readable by every user of the computer); the
+ *  .msi computes it from OXEEGEN_ADMIN_PASSWORD (oxeegen-machine-config.ps1). */
+export const ADMIN_DEFAULT_PORT = 9119
+
+export interface MachineAdminAccess {
+  passwordHash: string
+  port: number
+  username: string
+}
+
+const ADMIN_USERNAME = /^[\w.@-]{1,64}$/
+// plugins/dashboard_auth/basic: scrypt$n$r$p$<salt_b64>$<dk_b64>.
+const ADMIN_PASSWORD_HASH = /^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/]+=*\$[A-Za-z0-9+/]+=*$/
+
+/** The administrator's remote access, null when the file does not ask for it, or why it is not
+ *  applied. */
+export function parseMachineAdminAccess(text: string): MachineAdminAccess | null | { error: string } {
+  const values = parseEnv(text)
+  const username = values.get('OXEEGEN_ADMIN_USERNAME') ?? ''
+  const passwordHash = values.get('OXEEGEN_ADMIN_PASSWORD_HASH') ?? ''
+  const rawPort = values.get('OXEEGEN_ADMIN_PORT') || String(ADMIN_DEFAULT_PORT)
+
+  if (!username && !passwordHash) {
+    return null
+  }
+
+  if (!ADMIN_USERNAME.test(username)) {
+    return { error: 'OXEEGEN_ADMIN_USERNAME must be 1 to 64 letters, digits, ".", "@", "_" or "-"' }
+  }
+
+  if (!ADMIN_PASSWORD_HASH.test(passwordHash)) {
+    return { error: 'OXEEGEN_ADMIN_PASSWORD_HASH is not a scrypt hash (the .msi computes it from OXEEGEN_ADMIN_PASSWORD)' }
+  }
+
+  const port = Number(rawPort)
+
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
+    return { error: 'OXEEGEN_ADMIN_PORT must be a port between 1024 and 65535' }
+  }
+
+  return { passwordHash, port, username }
+}
+
+/** The managed config.yaml lines that open the Webapp to the network behind that sign-in. */
+export function adminAccessConfig(access: MachineAdminAccess, machineFile: string): string {
+  return [
+    '',
+    `# Set by the administrator in ${machineFile}: administration over the local network.`,
+    'webapp:',
+    '  enabled: true',
+    '  host: 0.0.0.0',
+    `  port: ${access.port}`,
+    'dashboard:',
+    '  basic_auth:',
+    `    username: ${JSON.stringify(access.username)}`,
+    `    password_hash: ${JSON.stringify(access.passwordHash)}`,
+    ''
+  ].join('\n')
+}
+
 /** With both web keys, search goes to Brave and page reading to Firecrawl (whose credits it saves);
  *  autodetect alone would send both to Firecrawl. A default, not a pin: Settings > Advanced > Tools
  *  writes the user's own web.search_backend / web.extract_backend over it. */
@@ -157,14 +222,9 @@ export function oxeegenManagedScope(options: {
 
   const shipped = path.join(root, 'oxeegen', 'managed')
   const machine = existsSync(machineFile) ? readMachineConfig(machineFile, root) : null
-  const connection = machine && !('error' in machine.connection) ? machine.connection : null
-  const toolKeys = machine?.toolKeys ?? []
+  const { admin, connection, toolKeys } = usableMachineConfig(machine, machineFile, log)
 
-  if (machine && 'error' in machine.connection) {
-    log(`[oxeegen] the Oxeegen connection in ${machineFile} is not applied: ${machine.connection.error}`)
-  }
-
-  if (!connection && !toolKeys.length) {
+  if (!connection && !toolKeys.length && !admin) {
     rmSync(outDir, { force: true, recursive: true })
 
     return shipped
@@ -174,9 +234,9 @@ export function oxeegenManagedScope(options: {
   const shippedConfig = readFileSync(path.join(shipped, 'config.yaml'), 'utf8').trimEnd()
   writeFileSync(
     path.join(outDir, 'config.yaml'),
-    connection
+    (connection
       ? `${shippedConfig}\n\n# Set by the administrator in ${machineFile}.\noxeegen:\n  managed_region: ${connection.region}\n`
-      : `${shippedConfig}\n`
+      : `${shippedConfig}\n`) + (admin ? adminAccessConfig(admin, machineFile) : '')
   )
   // defaults.yaml (the Oxeegen model a profile starts with) travels with the composed scope. Its
   // content only: a copy keeps Program Files' read-only bit and could not be replaced next launch.
@@ -206,15 +266,35 @@ export function oxeegenManagedScope(options: {
   )
   chmodSync(envFile, 0o600)
 
-  if (connection) {
-    log(`[oxeegen] Oxeegen region and key set by the administrator (${machineFile})`)
-  }
-
-  if (toolKeys.length) {
-    log(`[oxeegen] tool keys set by the administrator: ${toolKeys.map(line => line.split('=')[0]).join(', ')}`)
-  }
-
   return outDir
+}
+
+/** What the machine file sets that can be applied; each part logged, applied or why not. */
+function usableMachineConfig(
+  machine: MachineConfig | null,
+  machineFile: string,
+  log: (message: string) => void
+): { admin: MachineAdminAccess | null; connection: MachineConnection | null; toolKeys: string[] } {
+  const connection = machine && !('error' in machine.connection) ? machine.connection : null
+  const admin = machine?.admin && !('error' in machine.admin) ? machine.admin : null
+  const toolKeys = machine?.toolKeys ?? []
+  const lines = [
+    machine && 'error' in machine.connection
+      ? `the Oxeegen connection in ${machineFile} is not applied: ${machine.connection.error}`
+      : connection && `Oxeegen region and key set by the administrator (${machineFile})`,
+    machine?.admin && 'error' in machine.admin
+      ? `the administration access in ${machineFile} is not applied: ${machine.admin.error}`
+      : admin && `administration over the local network on port ${admin.port}, set by the administrator (${machineFile})`,
+    toolKeys.length > 0 && `tool keys set by the administrator: ${toolKeys.map(line => line.split('=')[0]).join(', ')}`
+  ]
+
+  for (const line of lines) {
+    if (line) {
+      log(`[oxeegen] ${line}`)
+    }
+  }
+
+  return { admin, connection, toolKeys }
 }
 
 function readSpec(root: string): OxeegenSpec {
@@ -224,6 +304,7 @@ function readSpec(root: string): OxeegenSpec {
 }
 
 interface MachineConfig {
+  admin: ReturnType<typeof parseMachineAdminAccess>
   connection: MachineConnection | { error: string }
   toolKeys: string[]
 }
@@ -234,7 +315,7 @@ function readMachineConfig(file: string, root: string): MachineConfig {
   try {
     text = readFileSync(file, 'utf8')
   } catch (error) {
-    return { connection: { error: error instanceof Error ? error.message : String(error) }, toolKeys: [] }
+    return { admin: null, connection: { error: error instanceof Error ? error.message : String(error) }, toolKeys: [] }
   }
 
   let connection: MachineConfig['connection']
@@ -245,7 +326,7 @@ function readMachineConfig(file: string, root: string): MachineConfig {
     connection = { error: error instanceof Error ? error.message : String(error) }
   }
 
-  return { connection, toolKeys: parseMachineToolKeys(text) }
+  return { admin: parseMachineAdminAccess(text), connection, toolKeys: parseMachineToolKeys(text) }
 }
 
 /** Points every process the app spawns at the managed scope. Dev runs read the

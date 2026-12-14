@@ -297,6 +297,8 @@ module.exports = {
       { from: 'scripts/oxeegen-delta-swap.ps1', to: 'oxeegen-delta-swap.ps1' },
       // The .msi writes the administrator's region and key with it (scripts/oxeegen-msi-project.mjs).
       { from: 'scripts/oxeegen-machine-config.ps1', to: 'oxeegen-machine-config.ps1' },
+      // ... and hashes the administrator's password with it (OXEEGEN_ADMIN_PASSWORD).
+      { from: 'scripts/oxeegen-admin-hash.py', to: 'oxeegen-admin-hash.py' },
       { from: 'scripts/stage-msix-update.ps1', to: 'stage-msix-update.ps1' },
       ...(autoUpdateFeed ? [{ from: 'build/Update.appinstaller', to: 'Update.appinstaller' }] : [])
     ],

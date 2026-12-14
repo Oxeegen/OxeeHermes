@@ -45,6 +45,9 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 | `BRAVE_SEARCH_API_KEY` | Une clé Brave Search | aucune | Optionnel : recherche web par Brave pour tous les utilisateurs |
 | `FIRECRAWL_API_KEY` | Une clé Firecrawl | aucune | Optionnel : recherche et lecture de pages web par Firecrawl pour tous les utilisateurs |
 | `HERMES_GATEWAYS` | `"Nom\|URL\|jeton\|image\|description;…"`, ou `none` | aucune | Optionnel, après la 0.8.6 : Hermes distants, chacun avec son bot (nom, image, description), présents chez chaque utilisateur dès le premier lancement |
+| `OXEEGEN_ADMIN_USERNAME` | Un identifiant (lettres, chiffres, `.` `@` `_` `-`), ou `none` | aucune | Optionnel : ouvre le backend de chaque poste au réseau local pour l'administration (§ 2 bis) |
+| `OXEEGEN_ADMIN_PASSWORD` | Le mot de passe de cet identifiant | aucune | Obligatoire avec `OXEEGEN_ADMIN_USERNAME`, masqué dans les journaux |
+| `OXEEGEN_ADMIN_PORT` | Un port entre 1024 et 65535 | `9119` | Optionnel : port d'écoute de l'accès administrateur |
 
 - **Sans aucune de ces clés**, l'installeur n'écrit pas de configuration machine. Chaque utilisateur
   saisit alors sa région et sa clé au premier lancement.
@@ -104,6 +107,41 @@ Start-Process msiexec.exe -Wait -ArgumentList '/i "C:\chemin\fichier.msi" /qn OX
 > **Un jeton donne l'accès complet à l'agent distant**, et tous les utilisateurs du poste peuvent le
 > lire (§ 6). Utilisez HTTPS, un Hermes dédié au client, et le mode sans jeton si les personnes ne
 > doivent pas partager le même accès.
+
+### Accès administrateur par le réseau local
+
+Pour le support et l'administration (postes VDI par exemple), le backend de chaque poste peut être
+joignable depuis le réseau local, derrière un identifiant et un mot de passe :
+
+```powershell
+msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... OXEEGEN_ADMIN_USERNAME=admin OXEEGEN_ADMIN_PASSWORD=...
+```
+
+- L'administrateur ouvre `http://<adresse-du-poste>:9119` dans un navigateur, se connecte, et
+  retrouve l'Oxee Hermes de l'utilisateur : conversations, réglages, agents. C'est la webapp que
+  sert le backend de l'application (celle qui remplace l'ancien `hermes dashboard`).
+- **Le backend écoute sur toutes les adresses du poste** (`0.0.0.0`) : inutile de connaître l'IP à
+  l'installation. Il ne tourne que **pendant que l'application est ouverte**.
+- **Le mot de passe n'est jamais stocké en clair** : l'installeur en calcule l'empreinte (scrypt)
+  avec le Python de l'application et n'écrit qu'elle dans le fichier machine (§ 4), lisible par
+  tous les utilisateurs du poste. La propriété est masquée dans les journaux msiexec.
+- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP, le
+  port choisi, profils Domaine et Privé). La désinstallation la retire.
+- **Sans mot de passe valide, pas d'accès** : sans session, l'API répond 401 et la page renvoie
+  vers la connexion. Un identifiant, une empreinte ou un port invalide dans le fichier machine
+  laisse l'accès fermé (journal de l'application).
+- `OXEEGEN_ADMIN_USERNAME=none` retire l'accès et la règle de pare-feu ; absente, la configuration
+  en place est conservée.
+
+> **Cet accès ouvre l'agent complet du poste**, y compris l'exécution de commandes. Réservez-le à un
+> réseau local de confiance ou à un VPN, jamais à Internet. Le trafic est en HTTP : le mot de
+> passe circule en clair sur le réseau. Un même mot de passe pour tout le parc ouvre tous les postes
+> s'il fuit : préférez un mot de passe par poste ou par groupe de postes. Le micro, le
+> presse-papiers et les notifications ne fonctionnent pas dans le navigateur sur une adresse
+> `http://` autre que `localhost`.
+
+> **Un seul port par poste** : sur un serveur partagé par plusieurs sessions (RDS, Citrix en mode
+> session), seule la première application ouverte obtient le port.
 
 ## 3. Installer
 
@@ -210,6 +248,10 @@ HERMES_GATEWAY_1=Support client|https://support.client.com|jeton1
 HERMES_GATEWAY_1_DESCRIPTION=Répond aux questions du support
 HERMES_GATEWAY_1_IMAGE=gateway-1.png
 HERMES_GATEWAY_2=Compta|https://compta.client.com
+# Optionnel : accès administrateur par le réseau local (l'installeur écrit l'empreinte du mot de passe)
+OXEEGEN_ADMIN_USERNAME=admin
+OXEEGEN_ADMIN_PASSWORD_HASH=scrypt$16384$8$1$...$...
+OXEEGEN_ADMIN_PORT=9119
 ```
 
 - `HERMES_GATEWAY_n_IMAGE` : un fichier `.png` ou `.jpg` de 2 Mo au plus, dans le même dossier
@@ -294,7 +336,8 @@ $app = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninsta
 msiexec /x $app.PSChildName /qn
 ```
 
-- L'application, les raccourcis et l'entrée « Applications installées » sont supprimés.
+- L'application, les raccourcis et l'entrée « Applications installées » sont supprimés, ainsi que la
+  règle de pare-feu « Oxee Hermes administration ».
 - **La configuration machine est conservée** (`C:\ProgramData\Oxee Hermes`), pour qu'une
   réinstallation retrouve la clé. Pour l'effacer : `Remove-Item 'C:\ProgramData\Oxee Hermes' -Recurse -Force`
   en administrateur.
