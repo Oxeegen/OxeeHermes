@@ -1,4 +1,5 @@
 import type { Translations } from '@/i18n'
+import { OXEEGEN_LANDING_PAGES } from '@/oxeegen/settings-policy'
 
 import type { OverlayNavGroup, OverlayNavLink } from '../overlays/overlay-split-layout'
 
@@ -11,6 +12,7 @@ import type { SettingsView } from './types'
 export const REDESIGN_SETTINGS_SECTIONS = [
   'billing',
   'usage',
+  'config:model',
   'config:appearance',
   'notifications',
   'keybinds',
@@ -37,6 +39,7 @@ export function redesignSettingsLabels(
   return {
     billing: copy.accountPlan,
     usage: t.commandCenter.sections.usage,
+    'config:model': copy.models,
     'config:appearance': configSectionLabel(t, 'appearance'),
     notifications: t.settings.nav.notifications,
     keybinds: t.settings.nav.keybinds,
@@ -131,7 +134,14 @@ export function redesignSettingsNavigation(
 }
 
 const REDESIGN_LANDING_PAGES: Partial<Record<SettingsView, string>> = {
+  'config:model': 'main',
   'config:appearance': 'general',
+  'config:chat': 'behavior',
+  'config:workspace': 'projects',
+  'config:browser': 'profile',
+  'config:memory': 'persistent',
+  'config:voice': 'conversation',
+  vault: 'credentials',
   billing: 'overview',
   notifications: 'alerts',
   keybinds: 'shortcuts',
@@ -203,7 +213,8 @@ export function settingsNavigationPresentation(
   // Billing tracks its sub-view in `bview`, not `page`: its overview is the Account & Plan landing.
   // Require a configured landing page so views without `page=` subpages (e.g. Plugins) never match
   // `undefined === undefined`.
-  const landingSubpage = REDESIGN_LANDING_PAGES[view]
+  // Oxee Hermes: a hidden upstream landing gives way to the fork's (settings-policy.ts).
+  const landingSubpage = OXEEGEN_LANDING_PAGES[view] ?? REDESIGN_LANDING_PAGES[view]
   const overviewLanding =
     (landingSubpage !== undefined && landingSubpage === subpage) || activeChild?.id === 'bview:overview'
 

@@ -25,6 +25,7 @@ import {
 import { queuePausedOnLostTurn, serverOwnsComposerQueue } from '@/store/composer-queue'
 import { $hudMode } from '@/store/hud'
 import { noteSentMessage } from '@/store/ia-first-result'
+import { noteDesktopChatSession } from '@/store/native-notifications'
 import { clearNotifications, notify, notifyError } from '@/store/notifications'
 import { consumePendingCredentialWarning, requestDesktopOnboarding } from '@/store/onboarding'
 import { trackPendingSubmission } from '@/store/pending-submissions'
@@ -63,6 +64,7 @@ import { registerRecoveredRuntime, singleFlightSessionResume, takeRecoveredRunti
 import { captureSubmissionDestination, destinationAfterCreate, sameAuthorityPublishedOwner } from './submission-destination'
 import {
   acquireSubmitInFlight,
+  agentOnlyTextParam,
   type GatewayRequest,
   inlineErrorMessage,
   isAdmittedSubmissionConflict,
@@ -78,6 +80,7 @@ import {
   releaseSubmitInFlight,
   SessionRecoveryAborted,
   type SubmitTextOptions,
+  submitWithAgentNoteFallback,
   withSessionBusyRetry,
   withSessionNotFoundResume
 } from './utils'
@@ -349,6 +352,17 @@ function isPreAdmissionRefusal(error: unknown): boolean {
   return code === 4094 || (code === 4000 && typeof message === 'string' && /submission_id/.test(message))
 }
 
+function noteAcceptedPromptSubmit(receiptSessionId: string): void {
+  noteDesktopChatSession(receiptSessionId)
+  const sentFrom = $sessionTiles.get().find(tile => tile.runtimeId === receiptSessionId)
+  noteSentMessage(sentFrom?.workspaceMode ?? 'sessions')
+}
+
+/** The first large-paste preview among the attachments (titler input only). */
+function firstTitlePreview(attachments: ComposerAttachment[]): string | undefined {
+  return attachments.find(a => typeof a.titlePreview === 'string' && a.titlePreview.trim())?.titlePreview
+}
+
 export function useSubmitPrompt(deps: SubmitPromptDeps) {
   const {
     activeSessionIdRef,
@@ -381,9 +395,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         Boolean(a)
       )
 
-      const titlePreview = attachments.find(
-        a => typeof a.titlePreview === 'string' && a.titlePreview.trim()
-      )?.titlePreview
+      const titlePreview = firstTitlePreview(attachments)
 
       // Freeze `@terminal:` chips into transport text before send. Queue drains
       // already carry frozen transport (tokens stripped at enqueue) — never
@@ -727,7 +739,9 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         role: 'user',
         parts: [textPart(bubbleText || (attachmentRefs.length ? '' : attachments.map(a => a.label).join(', ')))],
         timestamp: submittedAt,
-        attachmentRefs
+        attachmentRefs,
+        // Said aloud as an aside's follow-up: the row the backend stores carries the same flag.
+        ...(options?.voiceAside && { voiceAside: true as const })
       })
 
       const releaseBusy = () => {
@@ -753,6 +767,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
         // The busy flag below lands before the turn's first event: name its
         // backend now, or the sidebar reads this turn as another gateway's.
         recordSessionSubmitScope(sid, destination.source)
+        noteDesktopChatSession(sid)
 
         if (targetStoredSessionId && targetStoredSessionId !== sid) {
           touchSessionActivity(targetStoredSessionId, activity)
@@ -1224,6 +1239,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           session_id: targetId,
           text,
           submission_id: submissionId,
+          ...agentOnlyTextParam(text, options),
           ...(imageAttachments.length && { attachments: imageAttachments }),
           ...(interrupted && { interrupted }),
           // Off-screen widget intent: the gateway types the persisted user
@@ -1238,6 +1254,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
           ...(options?.surface && { surface: options.surface }),
           ...(options?.surface && options.voiceContext && { voice_context: options.voiceContext }),
           ...(options?.voiceTurn && { voice_turn: true }),
+          ...(options?.voiceAside && { voice_aside: options.voiceAside }),
           // A queue drain is a "run after" message, never a live-turn
           // correction. The flag tells the gateway's busy path to hold it for
           // the next turn untouched — without it, losing the settle race
@@ -1293,7 +1310,9 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                 const params: Record<string, unknown> = { ...prepared.params, session_id: liveId }
 
                 try {
-                  return await requestGateway<SubmitReceipt>('prompt.submit', params, PROMPT_SUBMIT_REQUEST_TIMEOUT_MS)
+                  return await submitWithAgentNoteFallback(params, sent =>
+                    requestGateway<SubmitReceipt>('prompt.submit', sent, PROMPT_SUBMIT_REQUEST_TIMEOUT_MS)
+                  )
                 } catch (error) {
                   // A retry whose payload no longer matches its admitted original (an attachment send
                   // offered back as text) is that original: settled as the dedupe it is, no new turn.
@@ -1317,10 +1336,8 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
                   let result: SubmitReceipt
 
                   try {
-                    result = await requestGateway<SubmitReceipt>(
-                      'prompt.submit',
-                      legacyParams,
-                      PROMPT_SUBMIT_REQUEST_TIMEOUT_MS
+                    result = await submitWithAgentNoteFallback(legacyParams, sent =>
+                      requestGateway<SubmitReceipt>('prompt.submit', sent, PROMPT_SUBMIT_REQUEST_TIMEOUT_MS)
                     )
                   } catch (legacyError) {
                     // "session not found" is refused before admission: nothing ran under this identityless
@@ -1469,8 +1486,7 @@ export function useSubmitPrompt(deps: SubmitPromptDeps) {
 
           acceptedRuntimeSessionId = receiptSessionId
           acceptedByServer = true
-          const sentFrom = $sessionTiles.get().find(tile => tile.runtimeId === receiptSessionId)
-          noteSentMessage(sentFrom?.workspaceMode ?? 'sessions')
+          noteAcceptedPromptSubmit(receiptSessionId)
         } catch (firstErr) {
           if (firstErr instanceof SessionRecoveryAborted) {
             console.warn('[submit-drift-abort]', firstErr.reason, { phase: 'post-resume-retry' })

@@ -15,6 +15,7 @@ import { cloudMachinesCopy } from './cloud-machines-copy'
 import { actionErrorMessage } from './cloud-machines-state'
 import { CloudModePanel } from './cloud-mode-panel'
 import { ConnectionsRegistrySection } from './connections-registry'
+import { SettingsPageHeaderActionsHost, SettingsPageHeaderSlot } from './page-header-slot'
 
 // Oxee Hermes removes Hermes Cloud (settings-policy.ts); the Cloud mechanism stays tested.
 vi.mock('@/oxeegen/settings-policy', async importOriginal => ({
@@ -584,7 +585,10 @@ describe('Oxee Hermes Cloud in Saved connections', () => {
   const renderRegistry = () =>
     render(
       <StrictMode>
-        <ConnectionsRegistrySection />
+        <SettingsPageHeaderActionsHost>
+          <SettingsPageHeaderSlot />
+          <ConnectionsRegistrySection />
+        </SettingsPageHeaderActionsHost>
       </StrictMode>
     )
 

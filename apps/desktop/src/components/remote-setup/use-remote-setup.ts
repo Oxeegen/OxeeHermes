@@ -4,6 +4,7 @@ import type { DesktopConnectionConfigInput, DesktopConnectionProbeResult, Deskto
 import { useI18n } from '@/i18n'
 import { deriveRemoteAuthProviderShape } from '@/lib/desktop-remote-auth'
 import { coerceRemoteUrlScheme } from '@/lib/remote-url'
+import { oxeegenAuthChoice, oxeegenProbedAuthMode } from '@/oxeegen/remote-auth'
 import type { NotificationInput } from '@/store/notifications'
 
 import { type RemoteConnectionTest, useRemoteConnectionTest } from './use-remote-connection-test'
@@ -104,14 +105,12 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
 
       if (!manualAuth && result.reachable && probed !== 'unknown') {
         setCredentials(current => {
-          // A gateway that takes a session token beside its sign-in keeps the token the user
-          // picked, or the one already saved for it.
-          const keepsToken =
-            probed === 'oauth' &&
-            result.tokenAccepted === true &&
-            (pickedAuth.current === 'token' ||
-              (pickedAuth.current === null && current.authMode === 'token' && current.tokenSet))
-          const authMode: AuthMode = keepsToken ? 'token' : probed
+          const authMode = oxeegenProbedAuthMode({
+            probed,
+            tokenAccepted: result.tokenAccepted,
+            picked: pickedAuth.current,
+            current
+          })
 
           return { ...current, authMode, oauthConnected: authMode === 'oauth' && current.oauthConnected }
         })
@@ -128,7 +127,7 @@ export function useRemoteSetup(options: RemoteSetupOptions): RemoteSetup {
 
   const { isPassword, providerLabel } = deriveRemoteAuthProviderShape(probe?.providers, t.boot.failure.identityProvider)
 
-  const authChoice = manualAuth || (probe?.authMode === 'oauth' && probe.tokenAccepted === true)
+  const authChoice = oxeegenAuthChoice(manualAuth, probe)
 
   const authResolved =
     manualAuth ||

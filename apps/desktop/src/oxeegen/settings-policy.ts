@@ -136,3 +136,7 @@ export function oxeegenAccountProviders<
 export function oxeegenToolProviders<P extends { requires_nous_auth?: boolean }>(providers: P[]): P[] {
   return providers.filter(p => !p.requires_nous_auth)
 }
+
+/** Landing subpages of a redesign group whose upstream landing is hidden here: Voice opens on Speech
+ *  to text, the Voice conversation page being hidden (HIDDEN_CONFIG_SUBPAGES). */
+export const OXEEGEN_LANDING_PAGES: Readonly<Record<string, string>> = { 'config:voice': 'transcription' }

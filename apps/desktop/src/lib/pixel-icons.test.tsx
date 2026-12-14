@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { Codicon } from '@/components/ui/codicon'
 import { ToolIcon } from '@/components/ui/tool-icon'
-import { ArrowBarToLeft, Bookmark, BookmarkFilled, Plus, Settings, Zap, ZapFilled } from '@/lib/icons'
+import { ArrowBarToLeft, Bookmark, BookmarkFilled, Plus, Settings, Square, Zap, ZapFilled } from '@/lib/icons'
 import { $shellChoice } from '@/store/shell-variant'
 
 import { CODICON_PIXEL, RTL_MIRRORED } from './pixel-icons'
@@ -121,6 +121,19 @@ describe('shell-aware icons', () => {
     // Oxee Hermes: Lucide strokes (oxeegen/smooth-icons.ts); the solid twin is the outline glyph filled.
     expect(filled.getAttribute('fill')).toBe('currentColor')
     expect(outline.getAttribute('fill')).not.toBe('currentColor')
+  })
+
+  it('draws the stop control as one solid square, never a hollow box with a centre dot', () => {
+    $shellChoice.set(true)
+
+    // `Square` is the composer's stop glyph: in portal it maps to the pixel `stop-solid`.
+    const { container } = render(<Square />)
+    const svg = container.querySelector('svg')
+
+    expect(svg?.dataset.pixelIcon).toBe('stop-solid')
+
+    // Oxee Hermes: Lucide strokes (oxeegen/smooth-icons.ts); the solid stop is its outline glyph filled.
+    expect(svg?.getAttribute('fill')).toBe('currentColor')
   })
 
   it('gives bookmark and zap their own filled pixel glyphs, leaving the base aliases hollow', () => {

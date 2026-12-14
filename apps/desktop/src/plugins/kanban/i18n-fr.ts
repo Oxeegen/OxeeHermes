@@ -209,6 +209,8 @@ export const fr: KanbanMessages = {
     'Le tableau est archivé, pas effacé : ses tâches et pièces jointes restent sur le disque et peuvent être restaurées.',
   boardArchived: path => `Tableau archivé dans ${path}`,
   boardSettingsFor: name => `Réglages du tableau — ${name}`,
+  projectOwnerMissing: agent =>
+    `Le projet de ce tableau appartenait à l’agent « ${agent} », qui ne l’a plus. Les nouvelles tâches sont refusées tant que vous ne choisissez pas un projet ici.`,
   name: 'Nom',
   boardNamePlaceholder: 'Nom du tableau',
   slug: slug => `identifiant : ${slug}`,
