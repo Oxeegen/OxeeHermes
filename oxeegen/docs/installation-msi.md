@@ -45,9 +45,8 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 | `BRAVE_SEARCH_API_KEY` | Une clé Brave Search | aucune | Optionnel : recherche web par Brave pour tous les utilisateurs |
 | `FIRECRAWL_API_KEY` | Une clé Firecrawl | aucune | Optionnel : recherche et lecture de pages web par Firecrawl pour tous les utilisateurs |
 | `HERMES_GATEWAYS` | `"Nom\|URL\|jeton\|image\|description;…"`, ou `none` | aucune | Optionnel, après la 0.8.6 : Hermes distants, chacun avec son bot (nom, image, description), présents chez chaque utilisateur dès le premier lancement |
-| `OXEEGEN_ADMIN_USERNAME` | Un identifiant (lettres, chiffres, `.` `@` `_` `-`), ou `none` | aucune | Optionnel : ouvre le backend de chaque poste au réseau local pour l'administration (§ 2 bis) |
-| `OXEEGEN_ADMIN_PASSWORD` | Le mot de passe de cet identifiant | aucune | Obligatoire avec `OXEEGEN_ADMIN_USERNAME`, masqué dans les journaux |
-| `OXEEGEN_ADMIN_PORT` | Un port entre 1024 et 65535 | `9119` | Optionnel : port d'écoute de l'accès administrateur |
+| `OXEEGEN_ADMIN_PASSWORD` | Un mot de passe, ou `none` | aucune | Optionnel : ouvre le backend de chaque poste au réseau local (port 9119) pour l'administration, masqué dans les journaux |
+| `OXEEGEN_ADMIN_USERNAME` | Un identifiant (lettres, chiffres, `.` `@` `_` `-`) | `admin` | Optionnel : identifiant de cet accès |
 
 - **Sans aucune de ces clés**, l'installeur n'écrit pas de configuration machine. Chaque utilisateur
   saisit alors sa région et sa clé au premier lancement.
@@ -114,8 +113,10 @@ Pour le support et l'administration (postes VDI par exemple), le backend de chaq
 joignable depuis le réseau local, derrière un identifiant et un mot de passe :
 
 ```powershell
-msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... OXEEGEN_ADMIN_USERNAME=admin OXEEGEN_ADMIN_PASSWORD=...
+msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... OXEEGEN_ADMIN_PASSWORD=...
 ```
+
+L'identifiant est `admin`, sauf si `OXEEGEN_ADMIN_USERNAME` en donne un autre. Le port est toujours 9119.
 
 - L'administrateur ouvre `http://<adresse-du-poste>:9119` dans un navigateur, se connecte, et
   retrouve l'Oxee Hermes de l'utilisateur : conversations, réglages, agents. C'est la webapp que
@@ -125,12 +126,11 @@ msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 - **Le mot de passe n'est jamais stocké en clair** : l'installeur en calcule l'empreinte (scrypt)
   avec le Python de l'application et n'écrit qu'elle dans le fichier machine (§ 4), lisible par
   tous les utilisateurs du poste. La propriété est masquée dans les journaux msiexec.
-- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP, le
-  port choisi, profils Domaine et Privé). La désinstallation la retire.
+- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP 9119, profils Domaine et Privé). La désinstallation la retire.
 - **Sans mot de passe valide, pas d'accès** : sans session, l'API répond 401 et la page renvoie
-  vers la connexion. Un identifiant, une empreinte ou un port invalide dans le fichier machine
+  vers la connexion. Un identifiant ou une empreinte invalide dans le fichier machine
   laisse l'accès fermé (journal de l'application).
-- `OXEEGEN_ADMIN_USERNAME=none` retire l'accès et la règle de pare-feu ; absente, la configuration
+- `OXEEGEN_ADMIN_PASSWORD=none` retire l'accès et la règle de pare-feu ; absente, la configuration
   en place est conservée.
 
 > **Cet accès ouvre l'agent complet du poste**, y compris l'exécution de commandes. Réservez-le à un
@@ -251,7 +251,6 @@ HERMES_GATEWAY_2=Compta|https://compta.client.com
 # Optionnel : accès administrateur par le réseau local (l'installeur écrit l'empreinte du mot de passe)
 OXEEGEN_ADMIN_USERNAME=admin
 OXEEGEN_ADMIN_PASSWORD_HASH=scrypt$16384$8$1$...$...
-OXEEGEN_ADMIN_PORT=9119
 ```
 
 - `HERMES_GATEWAY_n_IMAGE` : un fichier `.png` ou `.jpg` de 2 Mo au plus, dans le même dossier

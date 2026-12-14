@@ -9,16 +9,16 @@
  *   msiexec /i OxeeHermes-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...
  *     [BRAVE_SEARCH_API_KEY=...] [FIRECRAWL_API_KEY=fc-...]
  *     [HERMES_GATEWAYS="Name|https://gateway|token|image|description;Name|https://gateway"]
- *     [OXEEGEN_ADMIN_USERNAME=admin OXEEGEN_ADMIN_PASSWORD=... [OXEEGEN_ADMIN_PORT=9119]]
+ *     [OXEEGEN_ADMIN_PASSWORD=... [OXEEGEN_ADMIN_USERNAME=admin]]
  *
  * The web search keys are optional and hidden like the Oxeegen key; each one given replaces its line.
  * HERMES_GATEWAYS (the users' remote bots, electron/oxeegen-gateways.ts) is hidden too, for its tokens;
  * it replaces every gateway line, and "none" removes them. The name is the gateway's and its bot's; the image
  * (base64 PNG/JPEG) and description are the bot's. It rides the custom action's command line (32,767 characters),
  * so new-oxeegen-mst.ps1 shrinks the images and caps the whole value.
- * OXEEGEN_ADMIN_USERNAME / OXEEGEN_ADMIN_PASSWORD (hidden) open the backend to the local network for
- * administration, on OXEEGEN_ADMIN_PORT (9119): the script stores the password's hash and adds the
- * inbound firewall rule "Oxee Hermes administration", which an uninstall removes; "none" turns it off.
+ * OXEEGEN_ADMIN_PASSWORD (hidden) opens the backend to the local network for administration, on port
+ * 9119, for OXEEGEN_ADMIN_USERNAME ("admin" by default): the script stores the password's hash and adds
+ * the inbound firewall rule "Oxee Hermes administration", which an uninstall removes; "none" turns it off.
  *
  * A deferred custom action (WixQuietExec64, as SYSTEM) runs resources\oxeegen-machine-config.ps1,
  * which writes C:\ProgramData\Oxee Hermes\oxeegen.env. Not the IniFile table: Windows Installer
@@ -31,7 +31,7 @@ import fs from 'node:fs'
 
 const WRITE = 'OxeegenWriteMachineConfig'
 const WHEN =
-  '<![CDATA[(OXEEGEN_API_KEY OR BRAVE_SEARCH_API_KEY OR FIRECRAWL_API_KEY OR HERMES_GATEWAYS OR OXEEGEN_ADMIN_USERNAME) AND NOT (REMOVE~="ALL")]]>'
+  '<![CDATA[(OXEEGEN_API_KEY OR BRAVE_SEARCH_API_KEY OR FIRECRAWL_API_KEY OR HERMES_GATEWAYS OR OXEEGEN_ADMIN_PASSWORD) AND NOT (REMOVE~="ALL")]]>'
 const UNBLOCK = 'OxeegenRemoveAdminFirewallRule'
 
 export const MACHINE_CONFIG_WIX = `
@@ -42,10 +42,9 @@ export const MACHINE_CONFIG_WIX = `
     <Property Id="HERMES_GATEWAYS" Secure="yes" Hidden="yes"/>
     <Property Id="OXEEGEN_ADMIN_USERNAME" Secure="yes"/>
     <Property Id="OXEEGEN_ADMIN_PASSWORD" Secure="yes" Hidden="yes"/>
-    <Property Id="OXEEGEN_ADMIN_PORT" Secure="yes"/>
     <Property Id="${WRITE}" Hidden="yes"/>
     <CustomAction Id="OxeegenSetMachineConfig" Property="${WRITE}" Execute="immediate" HideTarget="yes"
-      Value="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[APPLICATIONFOLDER]resources\\oxeegen-machine-config.ps1&quot; -Region &quot;[OXEEGEN_REGION]&quot; -ApiKey &quot;[OXEEGEN_API_KEY]&quot; -BraveKey &quot;[BRAVE_SEARCH_API_KEY]&quot; -FirecrawlKey &quot;[FIRECRAWL_API_KEY]&quot; -Gateways &quot;[HERMES_GATEWAYS]&quot; -AdminUsername &quot;[OXEEGEN_ADMIN_USERNAME]&quot; -AdminPassword &quot;[OXEEGEN_ADMIN_PASSWORD]&quot; -AdminPort &quot;[OXEEGEN_ADMIN_PORT]&quot;"/>
+      Value="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;[APPLICATIONFOLDER]resources\\oxeegen-machine-config.ps1&quot; -Region &quot;[OXEEGEN_REGION]&quot; -ApiKey &quot;[OXEEGEN_API_KEY]&quot; -BraveKey &quot;[BRAVE_SEARCH_API_KEY]&quot; -FirecrawlKey &quot;[FIRECRAWL_API_KEY]&quot; -Gateways &quot;[HERMES_GATEWAYS]&quot; -AdminUsername &quot;[OXEEGEN_ADMIN_USERNAME]&quot; -AdminPassword &quot;[OXEEGEN_ADMIN_PASSWORD]&quot;"/>
     <CustomAction Id="${WRITE}" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes"/>
     <CustomAction Id="OxeegenSetRemoveAdminFirewallRule" Property="${UNBLOCK}" Execute="immediate"
       Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall delete rule name=&quot;Oxee Hermes administration&quot;"/>

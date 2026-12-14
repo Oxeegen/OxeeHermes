@@ -39,9 +39,8 @@ export function oxeegenManagedDir(roots: ReadonlyArray<null | string | undefined
  *   BRAVE_SEARCH_API_KEY=...       (optional: web search keys for every user)
  *   FIRECRAWL_API_KEY=fc-...
  *   HERMES_GATEWAY_1=Name|https://gateway|token   (optional: remote gateways, see oxeegen-gateways.ts)
- *   OXEEGEN_ADMIN_USERNAME=admin   (optional: administration over the local network, see
- *   OXEEGEN_ADMIN_PASSWORD_HASH=scrypt$16384$8$1$...$...    parseMachineAdminAccess)
- *   OXEEGEN_ADMIN_PORT=9119
+ *   OXEEGEN_ADMIN_PASSWORD_HASH=scrypt$16384$8$1$...$...   (optional: administration over the
+ *   OXEEGEN_ADMIN_USERNAME=admin                             local network, see parseMachineAdminAccess)
  */
 export const MACHINE_CONFIG_FILE = 'oxeegen.env'
 
@@ -120,7 +119,8 @@ export function parseMachineConfig(text: string, spec: OxeegenSpec): MachineConn
  *  a username / password sign-in, so an administrator reaches it at http://<computer>:<port>. The
  *  file holds the password's scrypt hash only (it is readable by every user of the computer); the
  *  .msi computes it from OXEEGEN_ADMIN_PASSWORD (oxeegen-machine-config.ps1). */
-export const ADMIN_DEFAULT_PORT = 9119
+export const ADMIN_PORT = 9119
+export const ADMIN_DEFAULT_USERNAME = 'admin'
 
 export interface MachineAdminAccess {
   passwordHash: string
@@ -136,11 +136,10 @@ const ADMIN_PASSWORD_HASH = /^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/]+=*\$[A-Za-z0-
  *  applied. */
 export function parseMachineAdminAccess(text: string): MachineAdminAccess | null | { error: string } {
   const values = parseEnv(text)
-  const username = values.get('OXEEGEN_ADMIN_USERNAME') ?? ''
   const passwordHash = values.get('OXEEGEN_ADMIN_PASSWORD_HASH') ?? ''
-  const rawPort = values.get('OXEEGEN_ADMIN_PORT') || String(ADMIN_DEFAULT_PORT)
+  const username = values.get('OXEEGEN_ADMIN_USERNAME') || ADMIN_DEFAULT_USERNAME
 
-  if (!username && !passwordHash) {
+  if (!passwordHash) {
     return null
   }
 
@@ -152,13 +151,7 @@ export function parseMachineAdminAccess(text: string): MachineAdminAccess | null
     return { error: 'OXEEGEN_ADMIN_PASSWORD_HASH is not a scrypt hash (the .msi computes it from OXEEGEN_ADMIN_PASSWORD)' }
   }
 
-  const port = Number(rawPort)
-
-  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
-    return { error: 'OXEEGEN_ADMIN_PORT must be a port between 1024 and 65535' }
-  }
-
-  return { passwordHash, port, username }
+  return { passwordHash, port: ADMIN_PORT, username }
 }
 
 /** The managed config.yaml lines that open the Webapp to the network behind that sign-in. */

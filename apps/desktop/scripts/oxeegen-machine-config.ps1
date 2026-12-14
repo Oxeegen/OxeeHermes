@@ -18,7 +18,6 @@
     HERMES_GATEWAY_1_IMAGE=gateway-1.png
     OXEEGEN_ADMIN_USERNAME=admin
     OXEEGEN_ADMIN_PASSWORD_HASH=scrypt$16384$8$1$...$...
-    OXEEGEN_ADMIN_PORT=9119
 
   Lines the administrator added by hand are kept. An Oxeegen key replaces the region and every
   Oxeegen key line, so a key of another region cannot outlive the new one; a web search key
@@ -31,11 +30,11 @@
   double quote, semicolon or vertical bar. The folder grants SYSTEM and
   Administrators full control and Users read only.
 
-  -AdminUsername / -AdminPassword [-AdminPort, default 9119] open the backend to the local network
+  -AdminPassword [-AdminUsername, default admin] opens the backend to the local network on port 9119
   for administration (electron/oxeegen-managed.ts parseMachineAdminAccess): the file gets the
   password's scrypt hash, computed with the app's own Python (oxeegen-admin-hash.py), never the
   password, since every user can read it; and an inbound firewall rule "Oxee Hermes administration"
-  opens the port on domain and private networks. -AdminUsername none removes both.
+  opens the port on domain and private networks. -AdminPassword none removes both.
 
   Prints nothing: the .msi logs what a custom action prints, and the key must never reach a log. With an Oxeegen key, a region other than eu / us
   fails the install.
@@ -47,8 +46,7 @@ param(
   [string]$FirecrawlKey = '',
   [string]$Gateways = '',
   [string]$AdminUsername = '',
-  [string]$AdminPassword = '',
-  [string]$AdminPort = ''
+  [string]$AdminPassword = ''
 )
 $ErrorActionPreference = 'Stop'
 $Region = $Region.Trim().ToLowerInvariant()
@@ -83,14 +81,12 @@ if ($Gateways -and $Gateways -ne 'none') {
   }
 }
 $AdminUsername = $AdminUsername.Trim()
-$AdminPort = $AdminPort.Trim()
+if (-not $AdminUsername) { $AdminUsername = 'admin' }
 $adminLines = @()
+$adminPort = 9119
 $firewallRule = 'Oxee Hermes administration'
-if ($AdminUsername -and $AdminUsername -ne 'none') {
+if ($AdminPassword -and $AdminPassword -ne 'none') {
   if ($AdminUsername -notmatch '^[\w.@-]{1,64}$') { [Console]::Error.WriteLine('OXEEGEN_ADMIN_USERNAME must be 1 to 64 letters, digits, ".", "@", "_" or "-"'); exit 1 }
-  if (-not $AdminPassword) { [Console]::Error.WriteLine('OXEEGEN_ADMIN_USERNAME needs OXEEGEN_ADMIN_PASSWORD'); exit 1 }
-  if (-not $AdminPort) { $AdminPort = '9119' }
-  if ($AdminPort -notmatch '^\d+$' -or [int]$AdminPort -lt 1024 -or [int]$AdminPort -gt 65535) { [Console]::Error.WriteLine('OXEEGEN_ADMIN_PORT must be a port between 1024 and 65535'); exit 1 }
   $python = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'agent-payload') -Recurse -Filter python.exe -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $python) { [Console]::Error.WriteLine('no Python in the app to hash OXEEGEN_ADMIN_PASSWORD'); exit 1 }
   # The password goes through the environment, never a command line or the output.
@@ -98,16 +94,16 @@ if ($AdminUsername -and $AdminUsername -ne 'none') {
   $hash = (& $python.FullName -I (Join-Path $PSScriptRoot 'oxeegen-admin-hash.py') | Select-Object -First 1)
   Remove-Item Env:OXEEGEN_ADMIN_PASSWORD
   if ($LASTEXITCODE -or $hash -notmatch '^scrypt\$') { [Console]::Error.WriteLine("hashing OXEEGEN_ADMIN_PASSWORD failed ($LASTEXITCODE)"); exit 1 }
-  $adminLines = @("OXEEGEN_ADMIN_USERNAME=$AdminUsername", "OXEEGEN_ADMIN_PASSWORD_HASH=$hash", "OXEEGEN_ADMIN_PORT=$AdminPort")
+  $adminLines = @("OXEEGEN_ADMIN_USERNAME=$AdminUsername", "OXEEGEN_ADMIN_PASSWORD_HASH=$hash")
 }
-if ($AdminUsername) {
-  # One rule, replaced: a port changed by a new install does not leave the old one open.
+if ($AdminPassword) {
+  # One rule, replaced: a reinstall does not stack copies.
   Remove-NetFirewallRule -DisplayName $firewallRule -ErrorAction SilentlyContinue
   if ($adminLines.Count) {
-    New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Protocol TCP -LocalPort ([int]$AdminPort) -Profile Domain, Private | Out-Null
+    New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $adminPort -Profile Domain, Private | Out-Null
   }
 }
-if (-not $ApiKey -and -not $tools.Count -and -not $Gateways -and -not $AdminUsername) { exit 0 }
+if (-not $ApiKey -and -not $tools.Count -and -not $Gateways -and -not $AdminPassword) { exit 0 }
 
 $dir = Join-Path $env:ProgramData 'Oxee Hermes'
 $file = Join-Path $dir 'oxeegen.env'
@@ -121,7 +117,7 @@ if (Test-Path $file) {
   if ($LASTEXITCODE) { [Console]::Error.WriteLine("icacls /reset failed ($LASTEXITCODE)"); exit 1 }
 }
 
-$replaced = @($tools.Keys) + $(if ($ApiKey) { @('OXEEGEN_(REGION|API_KEY|[A-Z]+_API_KEY)') } else { @() }) + $(if ($Gateways) { @('HERMES_GATEWAY_\d+(_DESCRIPTION|_IMAGE)?') } else { @() }) + $(if ($AdminUsername) { @('OXEEGEN_ADMIN_[A-Z_]+') } else { @() })
+$replaced = @($tools.Keys) + $(if ($ApiKey) { @('OXEEGEN_(REGION|API_KEY|[A-Z]+_API_KEY)') } else { @() }) + $(if ($Gateways) { @('HERMES_GATEWAY_\d+(_DESCRIPTION|_IMAGE)?') } else { @() }) + $(if ($AdminPassword) { @('OXEEGEN_ADMIN_[A-Z_]+') } else { @() })
 $pattern = '^\s*(export\s+)?(' + ($replaced -join '|') + ')\s*='
 $kept = @()
 if (Test-Path $file) {

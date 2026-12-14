@@ -181,8 +181,8 @@ describe('machine configuration (administrator region and key)', () => {
 
   const HASH = 'scrypt$16384$8$1$c2FsdHNhbHRzYWx0c2FsdA==$ZGVyaXZlZGRlcml2ZWRkZXJpdmVkZGVyaXZlZDA='
 
-  test('administration access opens the Webapp on every address behind the sign-in, on 9119 by default', () => {
-    const { logs, managed, outDir } = run(`OXEEGEN_ADMIN_USERNAME=admin\nOXEEGEN_ADMIN_PASSWORD_HASH=${HASH}\n`)
+  test('administration access opens the Webapp on every address on 9119, behind the sign-in of "admin" by default', () => {
+    const { logs, managed, outDir } = run(`OXEEGEN_ADMIN_PASSWORD_HASH=${HASH}\n`)
     const config = fs.readFileSync(path.join(outDir, 'config.yaml'), 'utf8')
 
     assert.equal(managed, outDir)
@@ -191,23 +191,19 @@ describe('machine configuration (administrator region and key)', () => {
     assert.ok(logs.some(line => line.includes('port 9119')))
   })
 
-  test('administration access is refused, not half applied, on a bad username, hash or port', () => {
+  test('administration access is refused, not half applied, on a bad username or hash', () => {
     assert.equal(parseMachineAdminAccess('OXEEGEN_REGION=eu\n'), null)
-    assert.deepEqual(parseMachineAdminAccess(`OXEEGEN_ADMIN_USERNAME=admin\nOXEEGEN_ADMIN_PASSWORD_HASH=${HASH}\nOXEEGEN_ADMIN_PORT=8080`), {
+    assert.deepEqual(parseMachineAdminAccess(`OXEEGEN_ADMIN_USERNAME=support\nOXEEGEN_ADMIN_PASSWORD_HASH=${HASH}`), {
       passwordHash: HASH,
-      port: 8080,
-      username: 'admin'
+      port: 9119,
+      username: 'support'
     })
 
-    for (const text of [
-      'OXEEGEN_ADMIN_USERNAME=admin\nOXEEGEN_ADMIN_PASSWORD_HASH=secret',
-      `OXEEGEN_ADMIN_USERNAME=a b\nOXEEGEN_ADMIN_PASSWORD_HASH=${HASH}`,
-      `OXEEGEN_ADMIN_USERNAME=admin\nOXEEGEN_ADMIN_PASSWORD_HASH=${HASH}\nOXEEGEN_ADMIN_PORT=80`
-    ]) {
+    for (const text of ['OXEEGEN_ADMIN_PASSWORD_HASH=secret', `OXEEGEN_ADMIN_USERNAME=a b\nOXEEGEN_ADMIN_PASSWORD_HASH=${HASH}`]) {
       assert.ok('error' in (parseMachineAdminAccess(text) ?? {}), text)
     }
 
-    const { managed, logs } = run('OXEEGEN_ADMIN_USERNAME=admin\nOXEEGEN_ADMIN_PASSWORD_HASH=secret\n')
+    const { managed, logs } = run('OXEEGEN_ADMIN_PASSWORD_HASH=secret\n')
     assert.equal(managed, path.join(ROOT, 'oxeegen', 'managed'))
     assert.ok(logs.some(line => line.includes('administration access') && line.includes('not applied')))
   })
@@ -320,11 +316,12 @@ describe('.msi machine configuration', () => {
     assert.match(wxs, /-Gateways &quot;\[HERMES_GATEWAYS\]&quot;/)
     assert.match(
       wxs,
-      /\(OXEEGEN_API_KEY OR BRAVE_SEARCH_API_KEY OR FIRECRAWL_API_KEY OR HERMES_GATEWAYS OR OXEEGEN_ADMIN_USERNAME\) AND NOT \(REMOVE~="ALL"\)/
+      /\(OXEEGEN_API_KEY OR BRAVE_SEARCH_API_KEY OR FIRECRAWL_API_KEY OR HERMES_GATEWAYS OR OXEEGEN_ADMIN_PASSWORD\) AND NOT \(REMOVE~="ALL"\)/
     )
     // Administration access: the password is hidden from every msiexec log, and an uninstall closes the port.
     assert.match(wxs, /<Property Id="OXEEGEN_ADMIN_PASSWORD" Secure="yes" Hidden="yes"\/>/)
-    assert.match(wxs, /-AdminPassword &quot;\[OXEEGEN_ADMIN_PASSWORD\]&quot;/)
+    assert.match(wxs, /-AdminPassword &quot;\[OXEEGEN_ADMIN_PASSWORD\]&quot;"/)
+    assert.doesNotMatch(wxs, /OXEEGEN_ADMIN_PORT/)
     assert.match(wxs, /advfirewall firewall delete rule name=&quot;Oxee Hermes administration&quot;/)
     assert.match(wxs, /Before="RemoveFiles">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</)
     assert.match(wxs, /<Property Id="OxeegenWriteMachineConfig" Hidden="yes"\/>/)
