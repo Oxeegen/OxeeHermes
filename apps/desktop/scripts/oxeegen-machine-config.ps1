@@ -87,13 +87,17 @@ $adminPort = 9119
 $firewallRule = 'Oxee Hermes administration'
 if ($AdminPassword -and $AdminPassword -ne 'none') {
   if ($AdminUsername -notmatch '^[\w.@-]{1,64}$') { [Console]::Error.WriteLine('OXEEGEN_ADMIN_USERNAME must be 1 to 64 letters, digits, ".", "@", "_" or "-"'); exit 1 }
-  $python = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'agent-payload') -Recurse -Filter python.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+  # The standalone interpreter, not the venv's launcher: it needs no environment around it.
+  $python = Get-ChildItem -Path (Join-Path $PSScriptRoot 'agent-payload\tools\python-*\python.exe') -ErrorAction SilentlyContinue | Select-Object -First 1
   if (-not $python) { [Console]::Error.WriteLine('no Python in the app to hash OXEEGEN_ADMIN_PASSWORD'); exit 1 }
-  # The password goes through the environment, never a command line or the output.
+  # The password goes through the environment, never a command line or the output. The whole output is
+  # collected before it is read: Select-Object -First on a live pipe kills a still running process (exit -1).
   $env:OXEEGEN_ADMIN_PASSWORD = $AdminPassword
-  $hash = (& $python.FullName -I (Join-Path $PSScriptRoot 'oxeegen-admin-hash.py') | Select-Object -First 1)
+  $output = @(& $python.FullName -I (Join-Path $PSScriptRoot 'oxeegen-admin-hash.py') 2>&1)
+  $status = $LASTEXITCODE
   Remove-Item Env:OXEEGEN_ADMIN_PASSWORD
-  if ($LASTEXITCODE -or $hash -notmatch '^scrypt\$') { [Console]::Error.WriteLine("hashing OXEEGEN_ADMIN_PASSWORD failed ($LASTEXITCODE)"); exit 1 }
+  $hash = $output | Where-Object { "$_" -match '^scrypt\$' } | Select-Object -First 1
+  if ($status -or -not $hash) { [Console]::Error.WriteLine("hashing OXEEGEN_ADMIN_PASSWORD failed ($status): $(($output | Where-Object { "$_" -notmatch '^scrypt\$' }) -join ' ')"); exit 1 }
   $adminLines = @("OXEEGEN_ADMIN_USERNAME=$AdminUsername", "OXEEGEN_ADMIN_PASSWORD_HASH=$hash")
 }
 if ($AdminPassword) {
