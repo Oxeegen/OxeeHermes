@@ -108,7 +108,10 @@ if ($AdminPassword) {
     New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $adminPorts -Profile Domain, Private | Out-Null
     # A rule naming the app's interpreters as well: without one, Windows asks the user to allow
     # Python when it first listens on the network, and a refusal adds a block rule that wins.
-    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'agent-payload') -Recurse -Include python.exe, pythonw.exe -ErrorAction SilentlyContinue | ForEach-Object {
+    # The standalone interpreter and the venv's launchers, named: -Include is ignored beside
+    # -LiteralPath, which listed every file of the app (a rule each, the install never ending).
+    $payload = Join-Path $PSScriptRoot 'agent-payload'
+    Get-ChildItem -Path (Join-Path $payload 'tools\python-*\python*.exe'), (Join-Path $payload 'venv\Scripts\python*.exe') -ErrorAction SilentlyContinue | Where-Object { $_.Name -in 'python.exe', 'pythonw.exe' } | ForEach-Object {
       New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $adminPorts -Program $_.FullName -Profile Domain, Private | Out-Null
     }
   }
