@@ -16,8 +16,8 @@
  * it replaces every gateway line, and "none" removes them. The name is the gateway's and its bot's; the image
  * (base64 PNG/JPEG) and description are the bot's. It rides the custom action's command line (32,767 characters),
  * so new-oxeegen-mst.ps1 shrinks the images and caps the whole value.
- * OXEEGEN_ADMIN_PASSWORD (hidden) opens the backend to the local network for administration, on port
- * 9119, for OXEEGEN_ADMIN_USERNAME ("admin" by default): the script stores the password's hash and adds
+ * OXEEGEN_ADMIN_PASSWORD (hidden) opens the dashboard (port 9119) and the Webapp (9120) to the local
+ * network for administration, for OXEEGEN_ADMIN_USERNAME ("admin" by default): the script stores the password's hash and adds
  * the inbound firewall rule "Oxee Hermes administration", which an uninstall removes; "none" turns it off.
  *
  * A deferred custom action (WixQuietExec64, as SYSTEM) runs resources\oxeegen-machine-config.ps1,

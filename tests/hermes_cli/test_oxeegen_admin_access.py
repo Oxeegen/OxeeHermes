@@ -32,6 +32,7 @@ def admin_scope(tmp_path, monkeypatch):
     with (managed / "config.yaml").open("a", encoding="utf-8") as config:
         config.write(
             "\n# Set by the administrator in oxeegen.env: administration over the local network.\n"
+            "webapp:\n  enabled: true\n  host: 0.0.0.0\n  port: 9120\n"
             f'dashboard:\n  basic_auth:\n    username: "admin"\n    password_hash: "{password_hash}"\n')
     monkeypatch.setenv("HERMES_MANAGED_DIR", str(managed))
     for name in ("USERNAME", "PASSWORD", "PASSWORD_HASH"):
@@ -40,10 +41,13 @@ def admin_scope(tmp_path, monkeypatch):
     return password_hash
 
 
-def test_the_gateway_webapp_stays_off_so_the_dashboard_has_9119(admin_scope):
+def test_the_webapp_listens_on_every_address_on_9120_leaving_9119_to_the_dashboard(admin_scope):
     from gateway.webapp_listener import webapp_settings
 
-    assert not webapp_settings(get_hermes_home()).enabled
+    settings = webapp_settings(get_hermes_home())
+
+    assert settings.enabled and settings.reason is None
+    assert settings.bind == ("0.0.0.0", 9120)
 
 
 def test_the_administrator_signs_in_with_the_password_the_msi_hashed(admin_scope):

@@ -181,12 +181,12 @@ describe('machine configuration (administrator region and key)', () => {
 
   const HASH = 'scrypt$16384$8$1$c2FsdHNhbHRzYWx0c2FsdA==$ZGVyaXZlZGRlcml2ZWRkZXJpdmVkZGVyaXZlZDA='
 
-  test('administration access sets the dashboard sign-in, "admin" by default, and leaves the Webapp off', () => {
+  test('administration access opens the Webapp on every address on 9120 behind the dashboard sign-in, "admin" by default', () => {
     const { logs, managed, outDir } = run(`OXEEGEN_ADMIN_PASSWORD_HASH=${HASH}\n`)
     const config = fs.readFileSync(path.join(outDir, 'config.yaml'), 'utf8')
 
     assert.equal(managed, outDir)
-    assert.doesNotMatch(config, /\nwebapp:/)
+    assert.match(config, /\nwebapp:\n {2}enabled: true\n {2}host: 0\.0\.0\.0\n {2}port: 9120\n/)
     assert.ok(config.includes(`dashboard:\n  basic_auth:\n    username: "admin"\n    password_hash: "${HASH}"\n`))
     assert.ok(logs.some(line => line.includes('port 9119')))
   })
