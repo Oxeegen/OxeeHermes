@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import type * as ReactRouterDom from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as SettingsPolicy from '@/oxeegen/settings-policy'
 import type { ToolsetConfig, WebCapability } from '@/types/hermes'
 
 import { SettingsOwnerContext } from './profile-scope'
@@ -14,6 +15,12 @@ import { ToolsetConfigPanel } from './toolset-config-panel'
 // EnvVarField navigates to Settings → Keys via useNavigate, so every render
 // needs a router context. The navigate spy asserts the deep-link target.
 const navigateSpy = vi.fn()
+
+// Oxee Hermes drops the Nous Subscription rows (settings-policy.ts); the managed-row mechanism stays tested.
+vi.mock('@/oxeegen/settings-policy', async importOriginal => ({
+  ...(await importOriginal<typeof SettingsPolicy>()),
+  oxeegenToolProviders: <P,>(providers: P[]) => providers
+}))
 
 vi.mock('react-router', async importOriginal => ({
   ...(await importOriginal<typeof ReactRouterDom>()),

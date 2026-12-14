@@ -124,8 +124,15 @@ export const OXEEGEN_VOICE_SETTING_FIELD = 'tts.openai.voice'
 
 /** Nous Portal is not offered as an account (Oxeegen serves the models); one already signed in stays
  *  listed under Connected so it can still be disconnected. */
-export function oxeegenAccountProviders<P extends { id: string; status?: { free_tier?: boolean; logged_in?: boolean } | null }>(
-  providers: P[]
-): P[] {
+export function oxeegenAccountProviders<
+  P extends { id: string; status?: { free_tier?: boolean; logged_in?: boolean } | null }
+>(providers: P[]): P[] {
   return providers.filter(p => p.id !== 'nous' || (Boolean(p.status?.logged_in) && p.status?.free_tier !== true))
+}
+
+/** The managed "Nous Subscription" rows of each tool's provider list (web, voice, image and video
+ *  generation, browser) bill a Nous Portal plan, which Oxee Hermes never signs in to: only the
+ *  user's own keys and local backends are offered. */
+export function oxeegenToolProviders<P extends { requires_nous_auth?: boolean }>(providers: P[]): P[] {
+  return providers.filter(p => !p.requires_nous_auth)
 }

@@ -21,6 +21,7 @@ import {
 import { useI18n } from '@/i18n'
 import { Check, Loader2, Save, Terminal } from '@/lib/icons'
 import { cn } from '@/lib/utils'
+import { oxeegenToolProviders } from '@/oxeegen/settings-policy'
 import { useOxeegenStrings } from '@/oxeegen/strings'
 import { upsertDesktopActionTask } from '@/store/activity'
 import { confirm } from '@/store/confirm'
@@ -613,7 +614,9 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange, profile }: Too
     setLoading(true)
 
     try {
-      const next = await getToolsetConfig(toolset, profile)
+      const fetched = await getToolsetConfig(toolset, profile)
+      // Oxeegen: no Nous Subscription rows (settings-policy.ts).
+      const next = { ...fetched, providers: oxeegenToolProviders(fetched.providers) }
       setCfg(next)
       const seeded: Record<string, boolean> = {}
 

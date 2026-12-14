@@ -49,6 +49,7 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/app/settings/settings-home.tsx', needs: ['export function useSettingsHomeSections'], why: 'the side menu lists the same destinations as the home' },
   { file: 'apps/desktop/src/components/onboarding/index.tsx', needs: ['useAccountSignIn(', '<FlowPanel'], why: 'an account sign-in from Providers runs its own flow, never the Oxeegen key form' },
   { file: 'apps/desktop/src/app/settings/providers-settings.tsx', needs: ['oxeegenAccountProviders('], why: 'no Nous Portal account offered' },
+  { file: 'apps/desktop/src/app/settings/toolset-config-panel.tsx', needs: ['oxeegenToolProviders(fetched.providers)'], why: 'no Nous Subscription rows in the tool provider lists' },
   { file: 'apps/desktop/src/store/global-nav.ts', needs: ['atom<boolean>(OXEEGEN_GLOBAL_NAV_COLLAPSED)'], why: 'the left navigation opens folded to its icons on every launch' },
   { file: 'apps/desktop/src/app/agent-settings/index.tsx', needs: ['<AgentPageWithSideNav go={go} owner={owner}>'], why: 'an agent settings page keeps the agent settings menu on its left' },
   { file: 'apps/desktop/src/app/shell/band-tools.ts', needs: ["'new-browser': portal,"], why: 'the new-browser-tab button has a band slot' },
