@@ -35,10 +35,15 @@ user = home / "user" / "Oxeegen"
 for folder in ("Documents/Reports", "Documents/Invoices", "Downloads", "Pictures", "Desktop"):
     (user / folder).mkdir(parents=True, exist_ok=True)
 
-from hermes_state import SessionDB
+from persistence.conversation.messages import NewMessage
+from persistence.conversation.sessions import NewSession
+from persistence_assembly import open_persistence, profile_scope
 
-db = SessionDB(db_path=home / "state.db")
 now = time.time()
+
+
+def append(sid, role, content, **fields):
+    store.messages.append(sid, NewMessage.from_live(dict(role=role, content=content, **fields)))
 
 
 def call(name, arguments):
@@ -48,24 +53,24 @@ def call(name, arguments):
 
 def session(title, age_min, turns):
     sid = f"demo-{uuid.uuid4().hex[:10]}"
-    db.create_session(sid, "desktop", model="Oxee-max")
-    db.set_session_title(sid, title)
+    store.sessions.create(NewSession(session_id=sid, source="desktop", model="Oxee-max"))
+    store.sessions.set_title(sid, title)
     t = now - age_min * 60
     for turn in turns:
         t += 7
         role = turn[0]
         if role == "user":
-            db.append_message(sid, "user", turn[1], timestamp=t)
+            append(sid, "user", turn[1], timestamp=t)
         elif role == "tools":
             calls = [call(n, a) for n, a, _ in turn[1]]
-            db.append_message(sid, "assistant", turn[2] if len(turn) > 2 else "", tool_calls=calls,
-                              finish_reason="tool_calls", timestamp=t)
+            append(sid, "assistant", turn[2] if len(turn) > 2 else "", tool_calls=calls,
+                   finish_reason="tool_calls", timestamp=t)
             for c, (_, _, result) in zip(calls, turn[1]):
                 t += 3
-                db.append_message(sid, "tool", result, tool_name=c["function"]["name"],
-                                  tool_call_id=c["id"], timestamp=t)
+                append(sid, "tool", result, tool_name=c["function"]["name"],
+                       tool_call_id=c["id"], timestamp=t)
         else:
-            db.append_message(sid, "assistant", turn[1], finish_reason="stop", timestamp=t)
+            append(sid, "assistant", turn[1], finish_reason="stop", timestamp=t)
 
 
 EN = {
@@ -172,10 +177,10 @@ FR = {
 }
 
 demo = EN if args.lang == "en" else FR
-for title, age, turns in demo["sessions"]:
-    session(title, age, turns)
+with open_persistence(profile_scope(home=home), eager=True) as store:
+    for title, age, turns in demo["sessions"]:
+        session(title, age, turns)
 
-db.close()
 # Sessions run in the fake user folder, not in whatever directory seeded them.
 with sqlite3.connect(home / "state.db") as conn:  # health: allow HX015 -- a scratch demo home no backend runs on
     conn.execute("UPDATE sessions SET cwd = ?", (str(user),))

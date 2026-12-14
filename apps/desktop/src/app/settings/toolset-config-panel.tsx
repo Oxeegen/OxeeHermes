@@ -509,8 +509,7 @@ function ModelCatalogPicker({ toolset, providerName, isActiveBackend, profile }:
       })
 
     return () => void (cancelled = true)
-  }, [toolset, providerName, profile])
-
+  }, [toolset, providerName, isActiveBackend, profile])
   const pick = async (modelId: string) => {
     setSaving(modelId)
 
@@ -538,7 +537,7 @@ function ModelCatalogPicker({ toolset, providerName, isActiveBackend, profile }:
     return null
   }
 
-  const selected = catalog.current ?? catalog.default
+  const selected = isActiveBackend ? (catalog.current ?? catalog.default) : null
 
   return (
     <div className="grid gap-1.5">
@@ -549,9 +548,8 @@ function ModelCatalogPicker({ toolset, providerName, isActiveBackend, profile }:
       {!isActiveBackend && <p className="px-0.5 text-[0.68rem] text-muted-foreground">{copy.modelInactiveHint}</p>}
       <div className="grid gap-1">
         {catalog.models.map(model => {
-          const isSelected = selected === model.id
+          const isSelected = selected !== null && selected === model.id
           const isDefault = catalog.default === model.id
-
           return (
             <button
               aria-pressed={isSelected}

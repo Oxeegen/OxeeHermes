@@ -10,7 +10,8 @@ import { libraryInstalled } from '@/oxeegen/library'
 import { HUB_SOURCES_KEY, installHubSkill, notifyHubActionFailed, OFFICIAL_SKILLS_KEY } from '@/store/hub-actions'
 import { notify } from '@/store/notifications'
 import { usePortalShell } from '@/store/shell-variant'
-import type { SkillHubSourcesResponse, SkillInfo } from '@/types/hermes'
+import type { SkillInfo } from '@/types/hermes'
+import type { SkillHubSourcesResponse } from '@/types/skill-hub'
 
 import { skillSearchTerms, usageOf } from '../skills/skills-data'
 

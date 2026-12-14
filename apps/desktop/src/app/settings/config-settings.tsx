@@ -101,8 +101,10 @@ import { settingsSubpages } from './subpages'
 import { useDeepLinkHighlight } from './use-deep-link-highlight'
 import { useSettingDeepLink } from './use-setting-deep-link'
 import { VoiceDesktopRows } from './voice-desktop-rows'
+import { useVoiceKindsCopy } from './voice-kinds-copy'
 
-// One display name per engine, on every surface and in every locale (brand names stay as-is).
+// One display name per engine, on every surface and in every locale (brand names stay as-is);
+// Auto and Voice Chat are words, so the picker swaps in their translated labels.
 const VOICE_MODE_LABELS = {
   auto: 'Auto',
   chained: 'Chained',
@@ -467,6 +469,7 @@ function ConfigSettingsInner({
   const redesign = usePortalShell()
   const compactAgent = redesign && agentLayout
   const agentCopy = useAgentSettingsEditorCopy()
+  const voiceKinds = useVoiceKindsCopy()
   const agentRows = useAgentSettingsLayoutCopy().rows
   const requestScope = useSettingsRequestScope(scopeProfile)
   const editsActiveAgent = useSettingsEditsActiveAgent(scopeProfile)
@@ -504,9 +507,10 @@ function ConfigSettingsInner({
   const [elevenLabsVoiceOptions, setElevenLabsVoiceOptions] = useState<string[] | null>(null)
   const [elevenLabsVoiceLabels, setElevenLabsVoiceLabels] = useState<Record<string, string>>({})
   const sttLanguageLabels = useSttLanguageLabels()
-  // Oxee Hermes: STT languages read by name; a table keeps renderField's branch count at upstream's.
+  // Oxee Hermes: STT languages read by name; a table keeps renderField's branch count under upstream's.
   const fieldOptionLabels: Record<string, Record<string, string>> = {
     'tts.elevenlabs.voice_id': elevenLabsVoiceLabels,
+    'voice.voice_chat_mode': { ...VOICE_MODE_LABELS, auto: voiceKinds.autoOption, chained: voiceKinds.chatOption },
     'stt.language': sttLanguageLabels
   }
   const savedDiscoverySignatureRef = useRef<string | undefined>(undefined)
@@ -948,7 +952,7 @@ function ConfigSettingsInner({
           }
           labelOverride={compactAgent ? agentRows[key]?.[0] : undefined}
           onChange={value => updateConfig(setConfigField(config, key, value))}
-          optionLabels={key === 'voice.voice_chat_mode' ? VOICE_MODE_LABELS : fieldOptionLabels[key]}
+          optionLabels={fieldOptionLabels[key]}
           profile={hostScope()}
           schema={field}
           schemaKey={key}

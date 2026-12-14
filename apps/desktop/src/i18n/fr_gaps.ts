@@ -98,8 +98,6 @@ export const frGaps = {
   },
   notifications: {
     compressDeferredDone: 'Compression du contexte terminée',
-    sharedProfileWarning:
-      'Une autre installation de Hermes utilise ce profil. Les deux partagent ses réglages et ses données, et leurs modifications peuvent entrer en conflit. Vous pouvez continuer, ou fermer l’autre installation avant de faire des changements.',
     updateReadyMessageAppInstaller: 'Une nouvelle version de Hermes est prête. Mettez à jour maintenant et Windows terminera l’installation pour vous.'
   },
   preview: {
