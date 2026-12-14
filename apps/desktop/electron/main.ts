@@ -1993,6 +1993,7 @@ const adminGateways = createAdminGateways({
 // Oxeegen: the dashboard on the local network for an administrator (oxeegen-admin-dashboard.ts).
 const adminDashboard = createAdminDashboard({
   machineFile: machineConfigFile(app.isPackaged, SOURCE_REPO_ROOT),
+  parentEnv: () => ({ ...profileBackendParentEnv({ hermesHome: HERMES_HOME, profile: primaryProfileKey() }), HERMES_HOME }),
   resolve: args => resolveHermesBackend(args),
   spawn: (command, args, options) => spawn(command, args, options),
   stop: child => stopBackendChildImpl(child, { forceKillProcessTree, isWindows: IS_WINDOWS }),

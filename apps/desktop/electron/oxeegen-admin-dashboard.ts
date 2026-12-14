@@ -32,6 +32,9 @@ export interface DashboardChild {
 export interface AdminDashboardDeps {
   log: (line: string) => void
   machineFile: string
+  /** The environment the app's gateway starts from (HERMES_HOME, HERMES_MANAGED_DIR, the user's
+   *  folders): a resolved command's env holds only the overrides laid over it. */
+  parentEnv: () => NodeJS.ProcessEnv
   readFile?: (file: string) => null | string
   /** The `hermes <args>` command line, as the app runs its own backend. */
   resolve: (args: string[]) => Promise<ResolvedCommand>
@@ -90,7 +93,7 @@ export function createAdminDashboard(deps: AdminDashboardDeps) {
 
     deps.log(`[admin-dashboard] starting on 0.0.0.0:${access.port} for "${access.username}"`)
     const spawned = deps.spawn(backend.command, backend.args, {
-      env: backend.env,
+      env: { ...deps.parentEnv(), ...backend.env },
       shell: Boolean(backend.shell),
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true

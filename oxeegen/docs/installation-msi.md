@@ -135,7 +135,9 @@ fixes : 9119 pour le dashboard, 9120 pour la webapp. Une seule connexion vaut po
 - **Le mot de passe n'est jamais stocké en clair** : l'installeur en calcule l'empreinte (scrypt)
   avec le Python de l'application et n'écrit qu'elle dans le fichier machine (§ 4), lisible par
   tous les utilisateurs du poste. La propriété est masquée dans les journaux msiexec.
-- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP 9119 et 9120, profils Domaine et Privé). La désinstallation la retire.
+- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP 9119 et 9120, profils Domaine et Privé), pour ces ports et pour le Python de l'application :
+  Windows ne demande donc pas aux utilisateurs d'autoriser Python. Sur un réseau classé « Public »,
+  l'accès reste fermé. La désinstallation la retire.
 - **Sans mot de passe valide, pas d'accès** : sans session, l'API répond 401 et la page renvoie
   vers la connexion. Un identifiant ou une empreinte invalide dans le fichier machine
   laisse l'accès fermé (journal de l'application).

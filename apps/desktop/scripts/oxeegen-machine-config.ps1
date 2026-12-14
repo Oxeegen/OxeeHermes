@@ -102,10 +102,15 @@ if ($AdminPassword -and $AdminPassword -ne 'none') {
   $adminLines = @("OXEEGEN_ADMIN_USERNAME=$AdminUsername", "OXEEGEN_ADMIN_PASSWORD_HASH=$hash")
 }
 if ($AdminPassword) {
-  # One rule, replaced: a reinstall does not stack copies.
+  # Rules replaced, so a reinstall does not stack copies.
   Remove-NetFirewallRule -DisplayName $firewallRule -ErrorAction SilentlyContinue
   if ($adminLines.Count) {
     New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $adminPorts -Profile Domain, Private | Out-Null
+    # A rule naming the app's interpreters as well: without one, Windows asks the user to allow
+    # Python when it first listens on the network, and a refusal adds a block rule that wins.
+    Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'agent-payload') -Recurse -Include python.exe, pythonw.exe -ErrorAction SilentlyContinue | ForEach-Object {
+      New-NetFirewallRule -DisplayName $firewallRule -Direction Inbound -Action Allow -Protocol TCP -LocalPort $adminPorts -Program $_.FullName -Profile Domain, Private | Out-Null
+    }
   }
 }
 if (-not $ApiKey -and -not $tools.Count -and -not $Gateways -and -not $AdminPassword) { exit 0 }

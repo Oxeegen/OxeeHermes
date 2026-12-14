@@ -18,8 +18,9 @@ function harness(machineText: null | string) {
   const dashboard = createAdminDashboard({
     log: line => logs.push(line),
     machineFile: 'oxeegen.env',
+    parentEnv: () => ({ HERMES_HOME: 'home', HERMES_MANAGED_DIR: 'managed', PATH: 'parent-path', USERPROFILE: 'user' }),
     readFile: () => machineText,
-    resolve: async args => ({ args: ['-m', 'hermes_cli.main', ...args], command: 'python', env: { HERMES_HOME: 'home' } }),
+    resolve: async args => ({ args: ['-m', 'hermes_cli.main', ...args], command: 'python', env: { PATH: 'backend-path', PYTHONUTF8: '1' } }),
     spawn: (command, args, options) => {
       spawned.push({ args, command, options })
 
@@ -43,7 +44,8 @@ describe('administration dashboard', () => {
 
     assert.equal(spawned.length, 1)
     assert.deepEqual(spawned[0].args, ['-m', 'hermes_cli.main', 'dashboard', '--host', '0.0.0.0', '--port', '9119', '--no-open', '--skip-build'])
-    assert.equal(spawned[0].options.env.HERMES_HOME, 'home')
+    // The managed scope (sign-in included) and the user's home reach it, with the backend's overrides on top.
+    assert.deepEqual(spawned[0].options.env, { HERMES_HOME: 'home', HERMES_MANAGED_DIR: 'managed', PATH: 'backend-path', PYTHONUTF8: '1', USERPROFILE: 'user' })
     assert.equal(spawned[0].options.windowsHide, true)
   })
 
