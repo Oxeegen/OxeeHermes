@@ -27,6 +27,7 @@ interface Hook {
 const HOOKS: Hook[] = [
   // Product name
   { file: 'apps/desktop/src/i18n/catalog.ts', needs: ['rebrandTranslations('], why: 'bundled catalogs show "Oxee Hermes"' },
+  { file: 'apps/desktop/src/i18n/catalog.ts', needs: ['withOxeegenBootHeadline('], why: 'the loading screen reads "Loading Oxee Hermes..."' },
   { file: 'apps/desktop/src/i18n/registry.ts', needs: ['rebrandTranslations(value)'], why: 'plugin/backend language packs are rebranded' },
   { file: 'apps/desktop/vitest.config.ts', needs: ["setupFiles: ['./vitest.setup.ts', './src/oxeegen/vitest-setup.ts']", "setupFiles: ['./vitest.node-setup.ts', './src/oxeegen/vitest-setup.ts']"], why: 'tests see the rebranded catalogs (jsdom and node projects)' },
   { file: 'apps/desktop/src/app/messaging/platform-copy.ts', needs: ['oxeeTextNow(field.prompt)', 'oxeeTextNow(PLATFORM_INTRO[platform.id] || platform.description)'], why: 'messaging setup copy in the UI language' },

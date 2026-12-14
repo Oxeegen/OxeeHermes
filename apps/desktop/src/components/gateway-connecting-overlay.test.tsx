@@ -61,7 +61,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const DESKTOP_HEADLINE = 'Loading the desktop app...'
+// Oxee Hermes: the headline names the product (src/oxeegen/boot-headline.ts).
+const DESKTOP_HEADLINE = 'Loading Oxee Hermes...'
 const WEBAPP_HEADLINE = 'Loading the web app...'
 const SUBTITLE = 'It opens here as soon as your agent is ready. This can take a moment.'
 

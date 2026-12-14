@@ -1,3 +1,4 @@
+import { withOxeegenBootHeadline } from '@/oxeegen/boot-headline'
 import { rebrandTranslations } from '@/oxeegen/rebrand'
 
 import { ar } from './ar'
@@ -14,17 +15,19 @@ import { zhHant } from './zh-hant'
 /** The catalogs compiled into the app. Runtime-registered languages (plugin
  *  packs, backend `.desktop.yaml` packs) are NOT here — resolve through
  *  `resolveTranslations()` in `./registry`, which layers them over these. */
-export const TRANSLATIONS: Record<BundledLocale, Translations> = rebrandTranslations({
-  en,
-  zh,
-  'zh-hant': zhHant,
-  ja,
-  ar,
-  ru,
-  fr,
-  de,
-  es
-})
+export const TRANSLATIONS: Record<BundledLocale, Translations> = withOxeegenBootHeadline(
+  rebrandTranslations({
+    en,
+    zh,
+    'zh-hant': zhHant,
+    ja,
+    ar,
+    ru,
+    fr,
+    de,
+    es
+  })
+)
 
 export const BUNDLED_LOCALES = Object.keys(TRANSLATIONS) as readonly BundledLocale[]
 

@@ -66,7 +66,7 @@ describe('boot copy by host', () => {
   })
 
   it('leads the loading screen with the Desktop wording in native Electron', () => {
-    expect(bootLoadingHeadline()).toBe('Loading the desktop app...')
+    expect(bootLoadingHeadline()).toBe('Loading Oxee Hermes...') // Oxee Hermes: src/oxeegen/boot-headline.ts
   })
 
   it('leads it with the Webapp wording in a browser tab', () => {

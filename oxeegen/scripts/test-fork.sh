@@ -58,6 +58,8 @@ DESKTOP_TESTS=(
   src/themes/persist-accent.test.tsx
   src/themes/backend-sync.test.ts
   src/app/settings/helpers.test.ts
+  src/lib/boot-copy.test.ts
+  src/components/gateway-connecting-overlay.test.tsx
   src/components/onboarding/skip-gate.test.tsx
   src/lib/keybinds/actions.test.ts
   electron/feature-flags.test.ts
