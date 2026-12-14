@@ -24,3 +24,21 @@ it('heads the redesign Settings home with the Oxeegen page and drops what the fo
   sections[0]?.rows[0]?.onSelect()
   expect(openTab).toHaveBeenCalledWith('oxeegen')
 })
+
+it('lists the Models page again, right after Providers', () => {
+  const openTab = vi.fn()
+
+  type Row = ReturnType<typeof row>
+  const sections = oxeegenSettingsHome<Row, { description: string; id: string; rows: Row[]; title: string }>(
+    [{ description: '', id: 'models', rows: [row('providers')], title: 'Models' }],
+    'en',
+    openTab
+  )
+
+  const models = sections[1]?.rows
+  expect(models?.map(r => r.id)).toEqual(['providers', 'config:model'])
+  expect(models?.[1]?.label).toBe('Model')
+
+  models?.[1]?.onSelect()
+  expect(openTab).toHaveBeenCalledWith('config:model')
+})

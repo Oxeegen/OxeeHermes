@@ -25,8 +25,7 @@ import {
 import type { IconComponent } from '@/lib/icons'
 import { IS_MAC } from '@/lib/keybinds/combo'
 import { Codecs, persistentAtom } from '@/lib/persisted'
-import { oxeegenSettingsHome } from '@/oxeegen/settings-home'
-import type { OXEEGEN_SETTINGS_VIEW } from '@/oxeegen/settings-policy'
+import { type OxeegenHomeRow, oxeegenSettingsHome } from '@/oxeegen/settings-home'
 import { openCommandPalettePage } from '@/store/command-palette'
 import { $activeConnectionId } from '@/store/connections'
 import { $activeGatewayProfile } from '@/store/profile'
@@ -53,7 +52,7 @@ export const $settingsHomeBannerDismissed = persistentAtom(
 type Edge = 'first' | 'last' | 'only'
 
 interface HomeRow {
-  id: SettingsHomeRowId | typeof OXEEGEN_SETTINGS_VIEW
+  id: OxeegenHomeRow['id'] | SettingsHomeRowId
   label: string
   description: string
   icon: IconComponent

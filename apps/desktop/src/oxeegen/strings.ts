@@ -21,6 +21,8 @@ const EN = {
   managedNotice: 'Your administrator set the server region and API key for this computer.',
   model: 'Model',
   navLabel: 'Oxeegen',
+  modelsLabel: 'Model',
+  modelsRow: 'The model new chats start with, fallback models, and how hard it thinks',
   settingsSideNav: 'Settings destinations',
   notConfigured: 'Not configured',
   region: 'Server region',
@@ -78,6 +80,8 @@ const FR: OxeegenStrings = {
   managedNotice: 'Votre administrateur a défini la région du serveur et la clé API de cet ordinateur.',
   model: 'Modèle',
   navLabel: 'Oxeegen',
+  modelsLabel: 'Modèle',
+  modelsRow: 'Le modèle des nouvelles conversations, les modèles de secours et l’effort de réflexion',
   settingsSideNav: 'Rubriques des paramètres',
   notConfigured: 'Non configuré',
   region: 'Région du serveur',
@@ -89,7 +93,8 @@ const FR: OxeegenStrings = {
   sttModel: 'Modèle STT Oxeegen',
   ttsModel: 'Modèle TTS Oxeegen',
   releaseNotesEmpty: 'Cette version n’a pas de notes.',
-  releaseNotesMissing: 'Les notes de cette version ne sont pas disponibles (pas de release GitHub, ou GitHub est injoignable).',
+  releaseNotesMissing:
+    'Les notes de cette version ne sont pas disponibles (pas de release GitHub, ou GitHub est injoignable).',
   releaseNotesOnGithub: 'Voir sur GitHub',
   releaseNotesTitle: (version: string) => `Nouveautés de la version ${version}`,
   ttsVoice: 'Voix',
@@ -108,7 +113,8 @@ const FR: OxeegenStrings = {
   libraryTitle: (kind: 'plugins' | 'skills') => (kind === 'plugins' ? 'Plugins Oxeegen' : 'Skills Oxeegen'),
   libraryBlurb: 'Publiés et vérifiés par Oxeegen.',
   libraryInstalled: (kind: 'plugins' | 'skills') => (kind === 'plugins' ? 'Installé' : 'Installée'),
-  libraryShelf: (kind: 'plugins' | 'skills') => (kind === 'plugins' ? 'Bibliothèque de plugins' : 'Bibliothèque de skills'),
+  libraryShelf: (kind: 'plugins' | 'skills') =>
+    kind === 'plugins' ? 'Bibliothèque de plugins' : 'Bibliothèque de skills',
   libraryUpdateTitle: 'Mise à jour d’une skill Oxeegen',
   libraryUpdateMessage: (name: string, available: string, installed: string) =>
     `${name} ${available} est disponible (installée : ${installed}).`,

@@ -104,6 +104,7 @@ describe('the full-page Settings home (HADESK-440)', () => {
       `${labels.usage}${copy.rows.usage}`,
       `${labels.sessions}${copy.rows.sessions}`,
       `Providers & Keys${copy.rows.providers}`,
+      `${oxeegenStrings('en').modelsLabel}${oxeegenStrings('en').modelsRow}`,
       `${labels['config:appearance']}${copy.rows.appearance}`,
       `${labels.notifications}${copy.rows.notifications}`,
       `${labels.keybinds}${copy.rows.keybinds}`,
