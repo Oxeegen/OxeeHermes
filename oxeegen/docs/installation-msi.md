@@ -303,10 +303,15 @@ msiexec /x $app.PSChildName /qn
 ## 9. Cohabitation avec l'installeur `setup.exe`
 
 Oxee Hermes existe aussi en installeur `setup.exe`, qui installe pour **un seul utilisateur**, dans
-son profil, et se met à jour lui-même. Pour l'instant, les deux installations ne se voient pas :
-si un utilisateur a déjà installé le `setup.exe`, désinstallez-le avant de déployer le `.msi`, depuis
-« Applications installées » de son compte. Ses données sont conservées et reprises par la version
-`.msi`.
+son profil, et se met à jour lui-même. Le `.msi` ne voit pas ces installations : un déploiement
+s'exécute sous le compte système et n'atteint pas les profils des utilisateurs.
+
+C'est donc la version `.msi` qui fait le ménage : **quand un utilisateur la lance, elle désinstalle
+sans rien demander sa version `setup.exe`**. Ses raccourcis disparaissent, l'entrée
+« Oxee Hermes » de son compte quitte « Applications installées », et ses données
+(`%LOCALAPPDATA%\hermes-oxeegen`), communes aux deux versions, sont conservées et reprises par la
+version `.msi`. Une version `setup.exe` installée « pour tous les utilisateurs » demande des droits
+administrateur : désinstallez-la à la main.
 
 ## 10. Dépannage
 

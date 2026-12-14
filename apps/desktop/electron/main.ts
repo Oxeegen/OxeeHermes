@@ -1,4 +1,4 @@
-// health: allow FILE_LINES -- Oxee Hermes fork hooks only (identity, NSIS updater strategy, administrator gateways); their logic lives in electron/oxeegen-*.ts
+// health: allow FILE_LINES -- Oxee Hermes fork hooks only (identity, NSIS updater strategy, administrator gateways, setup.exe retirement); their logic lives in electron/oxeegen-*.ts
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
 
 import { createGlobalRemoteSessionRoute, probeRemoteAuthMode } from './global-remote-session-route'
@@ -445,6 +445,7 @@ import { requestWithSessionCookieRecovery, type SessionCookieOwner } from './oau
 import { wireOauthSessionResponse } from './oauth-session-response'
 import { createAdminGateways, machineConfigFile } from './oxeegen-gateways'
 import { applyOxeegenManagedScope } from './oxeegen-managed'
+import { retireSetupInstall } from './oxeegen-retire-setup'
 import { listWindowsProcesses, reapPackageRootedProcesses } from './package-process-reap'
 import {
   bundledPayload,
@@ -17079,6 +17080,9 @@ app.whenReady().then(async () => {
   if (relaunchInfo.wasUpdateRelaunch) {
     rememberLog(`[updates] post-update relaunch detected (from ${relaunchInfo.fromVersion})`)
   }
+
+  // Oxeegen: the .msi retires this user's setup.exe install (oxeegen-retire-setup.ts).
+  void retireSetupInstall({ platform: process.platform, stamp: INSTALL_STAMP, log: rememberLog })
 
   // Warm the login-shell PATH resolution immediately so it usually completes
   // before the backend start path awaits the same single-flight promise.

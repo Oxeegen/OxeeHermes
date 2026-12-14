@@ -60,6 +60,7 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/components/update-status.tsx', needs: ['const RELEASE_NOTES_URL = OXEEGEN_RELEASES_URL', 'const INSTALLER_URL = `${OXEEGEN_RELEASES_URL}/latest`'], why: 'release notes / installer links go to the Oxeegen repo' },
   { file: 'apps/desktop/src/app/settings/about-settings.tsx', needs: ['<InstalledReleaseNotes appVersion={version?.appVersion} />'], why: 'About shows the installed release notes' },
   { file: 'apps/desktop/electron/main.ts', needs: ["mechanism === 'electron-updater' && process.platform === 'win32' ? await import('./updater/nsis-client') : null", 'if (nsisMod && !target) {\n        return nsisMod.createNsisStrategy(deps)'], why: 'setup.exe updates through electron-updater' },
+  { file: 'apps/desktop/electron/main.ts', needs: ['void retireSetupInstall({'], why: 'the .msi retires the setup.exe install of the user who launches it' },
   { file: 'apps/desktop/electron/updater/mac-client.ts', needs: ['if (deps.feed || deps.feedBaseUrl) {'], why: 'macOS reads the packaged GitHub feed channel' },
   { file: 'apps/desktop/electron/updater/mac.ts', needs: ['const code = classifyFeedError(error)'], why: 'feed failures classified, raw error to the log only' },
   { file: 'apps/desktop/src/components/pane-shell/tree/renderer/tree-group.tsx', needs: ["{wordmark ? <OxeeRailWordmark /> : null}", "wordmark={topEdge && railSide === 'left'}"], why: 'collapsed left drawer carries the upright wordmark' },
