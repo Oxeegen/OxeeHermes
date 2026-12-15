@@ -8,12 +8,13 @@
   through a transform declared in the package's Modifications tab. This writes a .mst that sets
   OXEEGEN_REGION and OXEEGEN_API_KEY in the Property table, one file per client:
 
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
       Name = 'Support client'; Url = 'https://support.client.com'
       Image = 'https://www.client.com/logo-support.png'; Description = 'Answers the support questions'
     }, @{ Name = 'Compta'; Url = 'https://compta.client.com' }
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -AdminPassword
 
   Each key is asked for, masked (right-click to paste: Ctrl+V can corrupt a masked prompt), so it
   stays out of the shell history. -Brave and -Firecrawl add the BRAVE_SEARCH_API_KEY and
@@ -26,6 +27,11 @@
                  to a square avatar that travels in the transform
     Description  optional: the bot's description
     Token        optional: the session token, otherwise asked for, masked (empty: each user signs in)
+  -AdminPassword opens each computer's web app to the local network on port 9119 for
+  administration (OXEEGEN_ADMIN_PASSWORD): the password is asked for twice, masked, and typing
+  none removes that access. -AdminUsername sets its username (admin by default);
+  -AdminPasswordText takes the password on the command line for scripted runs. The installer
+  stores only the password's hash on the computer; the .mst holds it in clear, like the keys.
   'Name|URL' is short for @{ Name = 'Name'; Url = 'URL' }. The images travel through the custom
   action's command line: about 30,000 characters in all, a few gateways with an image each.
 
@@ -42,7 +48,10 @@ param(
   [string] $BraveKey,
   [switch] $Firecrawl,
   [string] $FirecrawlKey,
-  [object[]] $Gateway
+  [object[]] $Gateway,
+  [switch] $AdminPassword,
+  [string] $AdminPasswordText,
+  [string] $AdminUsername
 )
 $ErrorActionPreference = 'Stop'
 # The installer hands HERMES_GATEWAYS to its custom action on a command line (32,767 characters).
@@ -62,6 +71,25 @@ function Read-Key([string] $value, [string] $label) {
 $keys = [ordered]@{ OXEEGEN_API_KEY = Read-Key $ApiKey 'Oxeegen API key' }
 if ($Brave -or $BraveKey) { $keys.BRAVE_SEARCH_API_KEY = Read-Key $BraveKey 'Brave Search API key' }
 if ($Firecrawl -or $FirecrawlKey) { $keys.FIRECRAWL_API_KEY = Read-Key $FirecrawlKey 'Firecrawl API key' }
+if ($AdminPassword -or $AdminPasswordText) {
+  $password = $AdminPasswordText
+  if (-not $password) {
+    $first = Read-Host 'Administration password for these computers, or none (right-click to paste)' -AsSecureString
+    $password = [Net.NetworkCredential]::new('', $first).Password
+    if ($password -ne 'none') {
+      $again = Read-Host 'The same password again' -AsSecureString
+      if ($password -ne [Net.NetworkCredential]::new('', $again).Password) { throw 'The two passwords differ.' }
+    }
+  }
+  # The custom action passes the password between double quotes on a command line.
+  if (-not $password -or $password.Contains('"')) { throw 'The administration password is empty or holds a double quote.' }
+  $keys.OXEEGEN_ADMIN_PASSWORD = $password
+  if ($AdminUsername) {
+    if ($AdminUsername -notmatch '^[\w.@-]{1,64}$') { throw 'The administration username must be 1 to 64 letters, digits, ".", "@", "_" or "-".' }
+    $keys.OXEEGEN_ADMIN_USERNAME = $AdminUsername
+  }
+  $password = $null; $first = $null; $again = $null
+}
 function Convert-Avatar($source, [int] $edge, [string] $format) {
   # The centre square, as the app crops an uploaded avatar.
   $bitmap = New-Object Drawing.Bitmap $edge, $edge
@@ -138,7 +166,7 @@ if ($Gateway) {
     throw "The gateways take $($keys.HERMES_GATEWAYS.Length) characters, over ${GatewaysBudget}: fewer images, or simpler ones."
   }
 }
-$ApiKey = $null; $BraveKey = $null; $FirecrawlKey = $null
+$ApiKey = $null; $BraveKey = $null; $FirecrawlKey = $null; $AdminPasswordText = $null
 
 $Msi = (Resolve-Path $Msi).Path
 $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
@@ -186,7 +214,7 @@ if (Test-Path $Out) { Remove-Item $Out }
 # Check: the .msi seen through the transform carries the region and the keys (shown masked).
 $check = & $open $Msi 0
 & $call $check 'ApplyTransform' @($Out, 0x3F) | Out-Null
-$view = & $call $check 'OpenView' @("SELECT ``Property``, ``Value`` FROM ``Property`` WHERE ``Property`` = 'OXEEGEN_REGION' OR ``Property`` = 'OXEEGEN_API_KEY' OR ``Property`` = 'BRAVE_SEARCH_API_KEY' OR ``Property`` = 'FIRECRAWL_API_KEY' OR ``Property`` = 'HERMES_GATEWAYS'")
+$view = & $call $check 'OpenView' @("SELECT ``Property``, ``Value`` FROM ``Property`` WHERE ``Property`` = 'OXEEGEN_REGION' OR ``Property`` = 'OXEEGEN_API_KEY' OR ``Property`` = 'BRAVE_SEARCH_API_KEY' OR ``Property`` = 'FIRECRAWL_API_KEY' OR ``Property`` = 'HERMES_GATEWAYS' OR ``Property`` = 'OXEEGEN_ADMIN_PASSWORD' OR ``Property`` = 'OXEEGEN_ADMIN_USERNAME'")
 & $call $view 'Execute' @() | Out-Null
 while ($r = & $call $view 'Fetch' @()) {
   $name = $r.GetType().InvokeMember('StringData', 'GetProperty', $null, $r, @(1))
@@ -198,7 +226,10 @@ while ($r = & $call $view 'Fetch' @()) {
       $image = if ($f[3]) { 'image' } else { 'default avatar' }
       '{0}|{1} ({2}, {3}{4})' -f $f[0], $f[1], $token, $image, $(if ($f[4]) { ", description: $($f[4])" } else { '' })
     }) -join '; '
-  } elseif ($name -ne 'OXEEGEN_REGION') { $value = '{0}... ({1} characters)' -f $value.Substring(0, [Math]::Min(4, $value.Length)), $value.Length }
+  } elseif ($name -eq 'OXEEGEN_ADMIN_PASSWORD') {
+    # Never even the start of a password: only whether it removes the access, or its length.
+    $value = if ($value -eq 'none') { 'none (access removed)' } else { 'set ({0} characters)' -f $value.Length }
+  } elseif ($name -notin 'OXEEGEN_REGION', 'OXEEGEN_ADMIN_USERNAME') { $value = '{0}... ({1} characters)' -f $value.Substring(0, [Math]::Min(4, $value.Length)), $value.Length }
   "$name = $value"
 }
 "Transform written: $Out"

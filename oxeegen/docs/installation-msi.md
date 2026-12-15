@@ -6,18 +6,20 @@ peuvent être fournies à l'installation : les utilisateurs n'ont alors rien à 
 recherche web Brave et Firecrawl, et les gateways distantes (les bots), peuvent l'être aussi, en
 option.
 
-Validé le 17/11/2026 avec `OxeeHermesBundled-0.8.6-x64.msi` (Windows 11, Windows Sandbox).
+Validé dans Windows Sandbox (Windows 11) avec la 0.8.6 le 17/11/2026, puis avec la 1.0.4 le
+15/12/2026 (accès administrateur par le réseau). Chaque release est aussi
+installée, redéployée et désinstallée automatiquement avant publication.
 
 ## En bref
 
 ```powershell
-msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...
+msiexec /i OxeeHermesBundled-1.0.4-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...
 ```
 
 Avec, en option, les clés de recherche web :
 
 ```powershell
-msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... BRAVE_SEARCH_API_KEY=... FIRECRAWL_API_KEY=fc-...
+msiexec /i OxeeHermesBundled-1.0.4-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... BRAVE_SEARCH_API_KEY=... FIRECRAWL_API_KEY=fc-...
 ```
 
 - Installation silencieuse, en 5 à 10 minutes environ. Si Oxee Hermes est ouvert, dans n'importe
@@ -46,7 +48,7 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 | `OXEEGEN_API_KEY` | La clé Oxeegen de cette région | aucune | Clé API pour tous les utilisateurs de l'ordinateur |
 | `BRAVE_SEARCH_API_KEY` | Une clé Brave Search | aucune | Optionnel : recherche web par Brave pour tous les utilisateurs |
 | `FIRECRAWL_API_KEY` | Une clé Firecrawl | aucune | Optionnel : recherche et lecture de pages web par Firecrawl pour tous les utilisateurs |
-| `HERMES_GATEWAYS` | `"Nom\|URL\|jeton\|image\|description;…"`, ou `none` | aucune | Optionnel, après la 0.8.6 : Hermes distants, chacun avec son bot (nom, image, description), présents chez chaque utilisateur dès le premier lancement |
+| `HERMES_GATEWAYS` | `"Nom\|URL\|jeton\|image\|description;…"`, ou `none` | aucune | Optionnel : Hermes distants, chacun avec son bot (nom, image, description), présents chez chaque utilisateur dès le premier lancement |
 | `OXEEGEN_ADMIN_PASSWORD` | Un mot de passe, ou `none` | aucune | Optionnel : ouvre la webapp de chaque poste au réseau local (port 9119) pour l'administration, masqué dans les journaux |
 | `OXEEGEN_ADMIN_USERNAME` | Un identifiant (lettres, chiffres, `.` `@` `_` `-`) | `admin` | Optionnel : identifiant de cet accès |
 
@@ -119,7 +121,8 @@ msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 ```
 
 L'identifiant est `admin`, sauf si `OXEEGEN_ADMIN_USERNAME` en donne un autre. Le port est
-toujours 9119.
+toujours 9119. Par GPO, ces deux propriétés passent par le `.mst` : options `-AdminPassword` et
+`-AdminUsername` de `new-oxeegen-mst.ps1` (§ 3).
 
 - L'administrateur ouvre `http://<adresse-du-poste>:9119` dans un navigateur, se connecte, et
   retrouve l'Oxee Hermes de l'utilisateur : conversations, agents, réglages. C'est la webapp que
@@ -155,7 +158,7 @@ toujours 9119.
 Dans un PowerShell **administrateur** :
 
 ```powershell
-msiexec /i "C:\chemin\OxeeHermesBundled-0.8.6-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... /l*v "C:\Temp\oxee-install.log"
+msiexec /i "C:\chemin\OxeeHermesBundled-1.0.4-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... /l*v "C:\Temp\oxee-install.log"
 ```
 
 - `/qn` : aucune fenêtre. `msiexec` rend la main tout de suite et installe en arrière-plan.
@@ -173,7 +176,7 @@ msiexec /i "C:\chemin\OxeeHermesBundled-0.8.6-x64.msi" /qn OXEEGEN_REGION=eu OXE
 Ajoutez une application **Windows (Win32)**, c'est-à-dire le `.msi` empaqueté en `.intunewin`, ou une
 application **métier (LOB)** `.msi` :
 
-- Commande d'installation : `msiexec /i "OxeeHermesBundled-0.8.6-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...`
+- Commande d'installation : `msiexec /i "OxeeHermesBundled-1.0.4-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...`
   (pour une application LOB, ne mettez que les propriétés dans « Arguments de ligne de commande »).
 - Contexte d'installation : **appareil**.
 - Commande de désinstallation : `msiexec /x {ProductCode} /qn`. Intune la remplit lui-même à partir du `.msi`.
@@ -181,55 +184,91 @@ application **métier (LOB)** `.msi` :
 
 ### GPO (affectation à l'ordinateur)
 
-L'installation logicielle par GPO (Configuration ordinateur › Stratégies › Paramètres du logiciel ›
-Installation de logiciel) **ne transmet pas de propriétés en ligne de commande**. Pour fournir la
-région et la clé, deux options :
+L'installation logicielle par GPO **ne transmet pas de propriétés en ligne de commande** : la
+région, la clé et les options passent par une **transformation `.mst`**, une par client, que prépare
+le script `new-oxeegen-mst.ps1`. Le `.msi` et ce script sont joints à chaque release GitHub
+d'Oxee Hermes.
 
-1. **Une transformation `.mst`**, une par client, générée par `new-oxeegen-mst.ps1` (dans
-   `oxeegen/scripts/`, PowerShell 5.1 suffit, sans Windows SDK) :
+**1. Télécharger**, depuis la release (`https://github.com/Oxeegen/OxeeHermes/releases/latest`) :
+`OxeeHermesBundled-1.0.4-x64.msi` et `new-oxeegen-mst.ps1`.
 
-   ```powershell
-   .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst
-   ```
+**2. Préparer le `.mst` du client**, sur n'importe quel poste Windows, dans un PowerShell 5.1 ou
+plus récent, sans droits administrateur ni Windows SDK, dans le dossier des deux fichiers :
 
-   Ajoutez `-Brave` et/ou `-Firecrawl` pour y mettre aussi les clés de recherche web :
+```powershell
+Unblock-File .\new-oxeegen-mst.ps1
+Set-ExecutionPolicy -Scope Process Bypass
+.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst
+```
 
-   ```powershell
-   .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-0.8.6-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
-   ```
+- **Chaque clé est demandée masquée**, pour rester hors de l'historique. Collez-la par clic droit :
+  Ctrl+V peut l'altérer dans une saisie masquée.
+- **Le script affiche la région et le début de chaque clé** lus à travers la transformation, pour
+  vérifier.
+- **Le `.mst` ne vérifie ni le produit ni la version** : le même fichier sert pour les versions
+  suivantes du `.msi`.
 
-   Et `-Gateway` pour les gateways et leurs bots, une table par gateway : `Name` (nom de la gateway et
-   du bot), `Url`, et en option `Image` (une image PNG, JPEG, GIF ou BMP : URL http(s), ou chemin d'un
-   fichier du poste, absolu ou relatif au dossier courant ; lue et réduite au moment de la préparation), `Description` et `Token`. Sans `Token`, le jeton est demandé
-   masqué (vide = connexion par l'utilisateur) :
+Options, à ajouter à la même commande :
 
-   ```powershell
-   .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-X.Y.Z-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
-     Name = 'Support client'; Url = 'https://support.client.com'
-     Image = 'https://www.client.com/logo-support.png'; Description = 'Répond aux questions du support'
-   }, @{ Name = 'Compta'; Url = 'https://compta.client.com' }
-   ```
+| Option | Effet |
+|---|---|
+| `-Brave`, `-Firecrawl` | Clés de recherche web, demandées masquées |
+| `-AdminPassword` | Accès administrateur par le réseau local (§ 2) : le mot de passe est demandé deux fois, masqué. Taper `none` retire cet accès |
+| `-AdminUsername support` | Identifiant de cet accès, `admin` par défaut |
+| `-Gateway` | Gateways distantes et leurs bots, une table par gateway (ci-dessous) |
 
-   Le script indique la taille retenue pour chaque image : un logo reste en PNG s'il est léger,
-   sinon il passe en JPEG sur fond blanc, et une photo est réduite jusqu'à 128 px au besoin.
+`-Gateway` prend une table par gateway : `Name` (nom de la gateway et du bot), `Url`, et en option
+`Image` (une image PNG, JPEG, GIF ou BMP : URL http(s), ou chemin d'un fichier du poste, absolu ou
+relatif au dossier courant ; lue et réduite au moment de la préparation), `Description` et `Token`.
+Sans `Token`, le jeton est demandé masqué (vide = connexion par l'utilisateur) :
 
-   - **Chaque clé est demandée masquée**, pour rester hors de l'historique. Collez-la par clic droit :
-     Ctrl+V peut l'altérer dans une saisie masquée.
-   - **Le script affiche la région et le début de chaque clé** lus à travers la transformation, pour
-     vérifier.
-   - **Le `.mst` ne vérifie ni le produit ni la version** : le même fichier sert pour les versions
-     suivantes du `.msi`.
-   - **Déclarez-le dans l'onglet Modifications** : choisissez le mode **Avancé** à la création du
-     package, car une transformation ne s'ajoute plus après coup.
-   - **Partage** : le `.msi` et le `.mst` doivent être lisibles par les comptes ordinateurs. Avec
-     un `.mst` par client, limitez chaque `.mst` aux ordinateurs de ce client, pas à tous les
-     « Ordinateurs du domaine ».
-2. **Un script de démarrage ordinateur** qui lance la commande `msiexec` du § 3.
+```powershell
+.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
+  Name = 'Support client'; Url = 'https://support.client.com'
+  Image = 'https://www.client.com/logo-support.png'; Description = 'Répond aux questions du support'
+}, @{ Name = 'Compta'; Url = 'https://compta.client.com' }
+```
 
-Attention : la clé est lisible dans le `.mst` ou le script. Restreignez l'accès au partage.
+Le script indique la taille retenue pour chaque image : un logo reste en PNG s'il est léger,
+sinon il passe en JPEG sur fond blanc, et une photo est réduite jusqu'à 128 px au besoin.
 
-Vous pouvez aussi déployer le `.msi` **sans clé** par l'installation logicielle GPO, puis déposer
-le fichier de configuration machine (§ 4) par une préférence de stratégie de groupe (Fichiers).
+Pour essayer le `.mst` avant de le déployer, sur un poste de test ou dans Windows Sandbox, en
+administrateur :
+
+```powershell
+msiexec /i .\OxeeHermesBundled-1.0.4-x64.msi TRANSFORMS=.\client-a.mst /qn /l*v C:\Temp\oxee.log
+```
+
+**3. Déposer les fichiers sur un partage**, un dossier par version, par exemple
+`\\serveur\deploy\OxeeHermes\1.0.4\` avec le `.msi` et le `.mst`. Les comptes ordinateurs doivent
+pouvoir les lire (droits du partage et NTFS). Avec un `.mst` par client, limitez chaque `.mst` aux
+ordinateurs de ce client, pas à tous les « Ordinateurs du domaine » : la clé y est lisible.
+
+**4. Créer la GPO**, liée à l'unité d'organisation des ordinateurs du client :
+
+1. Configuration ordinateur › Stratégies › Paramètres du logiciel › Installation de logiciel ›
+   Nouveau › Package.
+2. Choisissez le `.msi` **par son chemin réseau** (`\\serveur\...`), jamais par un chemin local.
+3. Choisissez **Avancé**, pas « Attribué » : une transformation ne s'ajoute plus après coup.
+4. Dans l'onglet **Modifications**, ajoutez le `.mst`, puis validez.
+5. Pour un pilote, limitez le filtrage de sécurité de la GPO à un groupe de quelques ordinateurs.
+
+**5. Déclencher et vérifier.** L'installation par GPO a lieu au démarrage de l'ordinateur :
+`gpupdate /force` puis redémarrage. Ce premier démarrage dure 5 à 10 minutes de plus. Ensuite,
+Oxee Hermes est dans le menu Démarrer de tous les utilisateurs et
+`C:\ProgramData\Oxee Hermes\oxeegen.env` existe. En cas de doute : `gpresult /r`, et l'Observateur
+d'événements (journal Application, source `MsiInstaller`).
+
+**Nouvelle version** : ajoutez le nouveau `.msi`, dans son propre dossier, comme nouveau package de
+la même GPO, avec **le même `.mst`** dans l'onglet Modifications. Dans son onglet **Mises à
+niveau**, ajoutez l'ancien package avec « Le package peut mettre à niveau le package existant ».
+Si l'application est ouverte, le `.msi` la ferme avant de remplacer ses fichiers et ne redémarre
+jamais le poste.
+
+Variantes : un **script de démarrage ordinateur** qui lance la commande `msiexec` du § 3 avec ses
+propriétés, ou le `.msi` déployé **sans clé** puis le fichier de configuration machine (§ 4) déposé
+par une préférence de stratégie de groupe (Fichiers). Dans tous les cas, la clé est lisible dans le
+`.mst`, le script ou le fichier : restreignez l'accès au partage.
 
 ### SCCM / Configuration Manager
 
@@ -316,7 +355,7 @@ Droits posés par l'installeur sur le dossier `C:\ProgramData\Oxee Hermes` (et h
 |---|---|---|
 | Nouvelle version, même clé | `msiexec /i OxeeHermesBundled-<nouvelle>-x64.msi /qn` | Conservée telle quelle, y compris vos modifications à la main |
 | Nouvelle version et nouvelle clé ou région | `msiexec /i OxeeHermesBundled-<nouvelle>-x64.msi /qn OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Région et clé remplacées, vos autres lignes conservées |
-| Même version, nouvelle clé ou région | `msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn REINSTALL=ALL REINSTALLMODE=vomus OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Région et clé remplacées |
+| Même version, nouvelle clé ou région | `msiexec /i OxeeHermesBundled-1.0.4-x64.msi /qn REINSTALL=ALL REINSTALLMODE=vomus OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Région et clé remplacées |
 | Ajouter ou changer une clé de recherche web | Une des deux commandes ci-dessus, avec seulement `BRAVE_SEARCH_API_KEY=...` ou `FIRECRAWL_API_KEY=...` | Cette clé remplacée ; région, clé Oxeegen et autres lignes conservées |
 | Ajouter, changer ou retirer des bots | Une des commandes ci-dessus, avec seulement `HERMES_GATEWAYS="..."` (la liste complète, ou `none`) | Liste remplacée, autres lignes conservées |
 | Changer la clé sans réinstaller | Modifier `C:\ProgramData\Oxee Hermes\oxeegen.env` en administrateur | Appliqué au prochain lancement |
@@ -324,13 +363,15 @@ Droits posés par l'installeur sur le dossier `C:\ProgramData\Oxee Hermes` (et h
 - Une nouvelle version remplace l'ancienne : une seule entrée reste dans « Applications installées ».
 - Quand la région change, les anciennes clés Oxeegen du fichier sont toutes retirées, pour qu'une
   clé d'une autre région ne reste pas en place.
-- Les utilisateurs doivent quitter Oxee Hermes, y compris son icône près de l'horloge, et le
-  relancer pour prendre en compte une nouvelle clé.
+- Avec une commande `msiexec`, rien à faire côté utilisateurs : le `.msi` ferme Oxee Hermes avant
+  de remplacer ses fichiers, ils le rouvrent. Après une modification à la main du fichier, ils
+  doivent quitter Oxee Hermes, y compris son icône près de l'horloge, puis le relancer.
+- Par GPO, une nouvelle version passe par l'onglet Mises à niveau (§ 3, GPO), avec le même `.mst`.
 
 ## 8. Désinstaller
 
 ```powershell
-msiexec /x "C:\chemin\OxeeHermesBundled-0.8.6-x64.msi" /qn
+msiexec /x "C:\chemin\OxeeHermesBundled-1.0.4-x64.msi" /qn
 ```
 
 Ou, sans le fichier, en retrouvant l'installation par son nom :
