@@ -115,8 +115,9 @@ chats panel, grouped by agent, that folds away to leave the whole window to the 
 
 **For IT:** deploy `OxeeHermesBundled-<version>-x64.msi` from the same release to install it for every
 user of a computer (GPO, Intune, SCCM). The region, the key and the rest of the configuration come from
-a transform (`.mst`) made with `new-oxeegen-mst.ps1`. Guide (in French):
-[installation-msi.md](/oxeegen/docs/installation-msi.md).
+a transform (`.mst`) made with `new-oxeegen-mst.ps1`. Guide:
+[installation-msi.en.md](/oxeegen/docs/installation-msi.en.md) (French:
+[installation-msi.md](/oxeegen/docs/installation-msi.md)).
 
 Oxee Hermes keeps its own data folder (`%LOCALAPPDATA%\hermes-oxeegen`) and runs side by side with an
 official Hermes install.

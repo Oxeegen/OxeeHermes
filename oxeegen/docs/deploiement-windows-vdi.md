@@ -1,5 +1,7 @@
 # Déployer Oxee Hermes sur des VDI Windows
 
+*English version: [deploiement-windows-vdi.en.md](deploiement-windows-vdi.en.md).*
+
 > **Mise à jour du 18/10/2026** : le setup `.exe` NSIS existe désormais (`scripts\build-bundle.ps1 -Nsis`,
 > voir `oxeegen/README.md`). Il couvre l'installation `perMachine`, le PATH, la signature du setup et
 > l'absence de mises à jour intégrées. Il reste limité aux builds de commit.

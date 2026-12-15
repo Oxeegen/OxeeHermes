@@ -1,5 +1,7 @@
 # Installer Oxee Hermes avec le `.msi` (par machine)
 
+*English version: [installation-msi.en.md](installation-msi.en.md).*
+
 Guide pour les administrateurs : installation silencieuse dans Program Files, pour tous les
 utilisateurs de l'ordinateur, par GPO, Intune, SCCM ou à la main. La région et la clé API Oxeegen
 peuvent être fournies à l'installation : les utilisateurs n'ont alors rien à saisir. Les clés de
@@ -86,7 +88,7 @@ Start-Process msiexec.exe -Wait -ArgumentList '/i "C:\chemin\fichier.msi" /qn OX
   (un profil) de ce nom, avec la description dans son champ « Description » et l'image comme icône.
   S'il existe déjà (un autre utilisateur l'a créé), il est mis à jour seulement si vous avez changé le
   nom, l'image ou la description. L'utilisateur ne peut pas supprimer ce bot.
-- **L'image** est un PNG ou un JPEG en base64 : `new-oxeegen-mst.ps1` (§ 5) la lit depuis son URL ou
+- **L'image** est un PNG ou un JPEG en base64 : `new-oxeegen-mst.ps1` (§ 3) la lit depuis son URL ou
   un fichier du poste, la recadre en carré et la réduit pour vous. Elle passe par la ligne de commande de
   l'installeur : environ 30 000 caractères en tout, soit quelques gateways avec image. La
   description ne contient ni `;`, ni `|`, ni `"`.
