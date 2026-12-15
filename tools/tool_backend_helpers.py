@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from agent.secret_scope import UnscopedSecretError, current_secret_scope, get_secret, is_multiplex_active
+from hermes_cli.managed_scope import apply_managed_overlay
 from utils import is_truthy_value
 
 logger = logging.getLogger(__name__)
@@ -262,10 +263,13 @@ def selection_config_keys() -> frozenset[str]:
 
 
 def _raw_section(section: str) -> dict[str, Any] | None:
-    """The RAW (unmerged) config.yaml mapping for ``section``, or None."""
+    """The written (no defaults) config mapping for ``section``, or None: the user's config.yaml
+    plus the administrator's managed overlay. Oxee Hermes: a provider the managed config.yaml
+    sets (``stt.provider: openai``, the Oxeegen speech endpoint) is a real selection; read from
+    the user file alone it looked unset, so speech-to-text fell back to the Nous gateway only."""
     try:
         from hermes_cli.config import read_raw_config_readonly
-        cfg = read_raw_config_readonly() or {}
+        cfg = apply_managed_overlay(read_raw_config_readonly() or {})
         raw = cfg.get(section) if isinstance(cfg, dict) else None
         return raw if isinstance(raw, dict) else None
     except Exception:
@@ -275,8 +279,9 @@ def _raw_section(section: str) -> dict[str, Any] | None:
 def read_selection(section: str) -> str | None:
     """THE single runtime read of the persisted `hermes tools` selection: ``"nous"`` (managed
     gateway row), a vendor name (direct, own credentials), or ``None`` (never configured ->
-    legacy autodetect allowed). Reads the RAW config.yaml so key presence means "actually
-    written", not "schema default"; a raw ``local`` is therefore a real user selection.
+    legacy autodetect allowed). Reads the written config (user file + managed overlay, no
+    defaults) so key presence means "actually written", not "schema default"; a written
+    ``local`` is therefore a real selection.
     Legacy shim: ``use_gateway: true`` was only ever written by the managed row, so it maps
     to ``"nous"`` regardless of the name key. Never raises."""
     raw = _raw_section(section)
