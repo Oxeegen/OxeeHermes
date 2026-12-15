@@ -345,6 +345,16 @@ describe('.msi machine configuration', () => {
     assert.equal(wxs.match(/<MajorUpgrade/g)?.length, 1)
     assert.equal(withUpgradeAfterInstall(wxs), wxs)
   })
+
+  test('the app is closed in every session before its files are replaced or removed', () => {
+    const wxs = withMachineConfig(template)
+
+    assert.match(wxs, /Get-Process \| Where-Object Path -like '\[APPLICATIONFOLDER\]\*' \| Stop-Process -Force/)
+    assert.match(wxs, /<CustomAction Id="OxeegenCloseApp" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore"\/>/)
+    assert.match(wxs, /<Custom Action="OxeegenCloseApp" After="InstallInitialize"\/>/)
+    // Braces are formatted-text syntax in an MSI property value.
+    assert.doesNotMatch(wxs.match(/Id="OxeegenSetCloseApp"[^>]*>/)?.[0] ?? '', /[{}]/)
+  })
 })
 
 describe('assets', () => {

@@ -20,9 +20,9 @@ Avec, en option, les clés de recherche web :
 msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... BRAVE_SEARCH_API_KEY=... FIRECRAWL_API_KEY=fc-...
 ```
 
-- Installation silencieuse, en 5 à 10 minutes environ. Le `.msi` ne redémarre jamais le poste
-  de lui-même, même lors d'une mise à jour pendant que l'application est ouverte (voir le code
-  `3010` au § 10). Le fichier contient environ
+- Installation silencieuse, en 5 à 10 minutes environ. Si Oxee Hermes est ouvert, dans n'importe
+  quelle session, le `.msi` le ferme avant de remplacer ses fichiers : l'utilisateur le relance
+  ensuite. Le `.msi` ne redémarre jamais le poste de lui-même. Le fichier contient environ
   38 000 fichiers, qui occupent 2,5 Go une fois installés.
 - L'application s'installe dans `C:\Program Files\Oxee Hermes`, avec un raccourci dans le menu
   Démarrer et sur le bureau pour tous les utilisateurs.
@@ -365,7 +365,7 @@ administrateur : désinstallez-la à la main.
 | Code de retour | Signification |
 |---|---|
 | `0` | Installation réussie |
-| `3010` | Réussie, mais l'application était ouverte pendant la mise à jour : les fichiers qu'elle utilisait sont remplacés au prochain redémarrage du poste. Elle fonctionne en attendant ; le poste n'est jamais redémarré par le `.msi` |
+| `3010` | Réussie, mais un fichier était encore utilisé par un autre programme : il sera remplacé au prochain redémarrage du poste, que le `.msi` ne lance jamais lui-même. Redémarrez le poste avant de relancer Oxee Hermes |
 | `1603` | Échec : relancez avec `/l*v` et cherchez `Return value 3` dans le journal. Cause fréquente : `OXEEGEN_REGION` invalide |
 | `1618` | Une autre installation est en cours : réessayez plus tard |
 | `1925` | Droits insuffisants : la commande doit être lancée en administrateur |

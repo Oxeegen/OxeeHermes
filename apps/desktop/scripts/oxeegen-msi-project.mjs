@@ -33,6 +33,12 @@ const WRITE = 'OxeegenWriteMachineConfig'
 const WHEN =
   '<![CDATA[(OXEEGEN_API_KEY OR BRAVE_SEARCH_API_KEY OR FIRECRAWL_API_KEY OR HERMES_GATEWAYS OR OXEEGEN_ADMIN_PASSWORD) AND NOT (REMOVE~="ALL")]]>'
 const UNBLOCK = 'OxeegenRemoveAdminFirewallRule'
+// Close every process started from the install folder (the app, its helpers, its Python engine) in
+// every session before files are replaced or removed. The app ignores Restart Manager's close and
+// stays in the tray, so its files stayed in use: replaced only at the next reboot, while the app
+// already ran half new and failed to start (ERR_MODULE_NOT_FOUND). No braces in the command: they
+// are formatted-text syntax in an MSI property value.
+const CLOSE_APP = 'OxeegenCloseApp'
 
 export const MACHINE_CONFIG_WIX = `
     <Property Id="OXEEGEN_REGION" Secure="yes" Value="eu"/>
@@ -49,7 +55,12 @@ export const MACHINE_CONFIG_WIX = `
     <CustomAction Id="OxeegenSetRemoveAdminFirewallRule" Property="${UNBLOCK}" Execute="immediate"
       Value="&quot;[System64Folder]netsh.exe&quot; advfirewall firewall delete rule name=&quot;Oxee Hermes administration&quot;"/>
     <CustomAction Id="${UNBLOCK}" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore"/>
+    <CustomAction Id="OxeegenSetCloseApp" Property="${CLOSE_APP}" Execute="immediate"
+      Value="&quot;[System64Folder]WindowsPowerShell\\v1.0\\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;Get-Process | Where-Object Path -like '[APPLICATIONFOLDER]*' | Stop-Process -Force -PassThru -ErrorAction SilentlyContinue | Wait-Process -Timeout 30 -ErrorAction SilentlyContinue&quot;"/>
+    <CustomAction Id="${CLOSE_APP}" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore"/>
     <InstallExecuteSequence>
+      <Custom Action="OxeegenSetCloseApp" Before="${CLOSE_APP}"/>
+      <Custom Action="${CLOSE_APP}" After="InstallInitialize"/>
       <Custom Action="OxeegenSetMachineConfig" Before="${WRITE}">${WHEN}</Custom>
       <Custom Action="${WRITE}" After="InstallFiles">${WHEN}</Custom>
       <Custom Action="OxeegenSetRemoveAdminFirewallRule" Before="${UNBLOCK}">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
