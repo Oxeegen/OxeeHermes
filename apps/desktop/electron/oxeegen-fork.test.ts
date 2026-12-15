@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, test } from 'vitest'
 
 // @ts-expect-error -- plain ESM build script without declarations
 import { applyBundleEnvironment, OXEEGEN_BUNDLE_ENV, oxeegenBundleEnvironment } from '../scripts/bundle-env.mjs'
-import { withMachineConfig } from '../scripts/oxeegen-msi-project.mjs'
+import { withMachineConfig, withUpgradeAfterInstall } from '../scripts/oxeegen-msi-project.mjs'
 import { validatePreparedBuilderArgs } from '../scripts/run-electron-builder.mjs'
 
 import { machineConfigDir, oxeegenManagedDir, oxeegenManagedScope, parseMachineAdminAccess } from './oxeegen-managed'
@@ -333,6 +333,17 @@ describe('.msi machine configuration', () => {
 
   test('a changed electron-builder template fails the build instead of shipping without it', () => {
     assert.throws(() => withMachineConfig('<Wix></Wix>'), /template changed/)
+    assert.throws(() => withUpgradeAfterInstall('<Wix></Wix>'), /template changed/)
+  })
+
+  test('an upgrade removes the old version only after installing the new one, so a file the app holds open survives, and never reboots', () => {
+    const wxs = withUpgradeAfterInstall(template)
+
+    assert.match(wxs, /<MajorUpgrade Schedule="afterInstallExecute" AllowSameVersionUpgrades="yes"/)
+    // A silent redeploy never restarts the computer itself.
+    assert.match(wxs, /<Property Id="REBOOT" Value="ReallySuppress"\/>/)
+    assert.equal(wxs.match(/<MajorUpgrade/g)?.length, 1)
+    assert.equal(withUpgradeAfterInstall(wxs), wxs)
   })
 })
 

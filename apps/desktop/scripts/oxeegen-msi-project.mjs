@@ -71,6 +71,31 @@ export function withMachineConfig(wxs) {
   return wxs.replace(anchor, `${MACHINE_CONFIG_WIX.trim()}\n    ${anchor}`)
 }
 
+// electron-builder's upgrade removes the old version before it installs the new one. A file the
+// running app holds open (Python keeps each zipimported .hpkg open: openai, anthropic) cannot be
+// removed then, so it is deleted at the next reboot; the new install finds the same bytes still on
+// disk and skips it; the reboot leaves the app without it ("No module named 'openai'"). Removing
+// the old version after the new one is installed keeps every file both versions share, since their
+// components are the same (electron-builder derives each one from its path).
+// A file still in use is replaced at the next restart, never by restarting: a silent redeploy
+// (/qn) would otherwise reboot the user's computer itself (exit 1641). It returns 3010 instead,
+// and a REBOOT=... on the command line still overrides it.
+const UPGRADE = '<MajorUpgrade AllowSameVersionUpgrades="yes"'
+const NO_REBOOT = '<Property Id="REBOOT" Value="ReallySuppress"/>'
+
+export function withUpgradeAfterInstall(wxs) {
+  if (wxs.includes('Schedule="afterInstallExecute"')) {
+    return wxs
+  }
+
+  if (!wxs.includes(UPGRADE)) {
+    throw new Error('[oxeegen-msi] electron-builder MSI template changed: no <MajorUpgrade> to schedule')
+  }
+
+  return wxs.replace(UPGRADE, `${NO_REBOOT}\n    <MajorUpgrade Schedule="afterInstallExecute" AllowSameVersionUpgrades="yes"`)
+}
+
 export default async function oxeegenMsiProject(projectFile) {
-  fs.writeFileSync(projectFile, withMachineConfig(fs.readFileSync(projectFile, 'utf8')))
+  const wxs = fs.readFileSync(projectFile, 'utf8')
+  fs.writeFileSync(projectFile, withUpgradeAfterInstall(withMachineConfig(wxs)))
 }
