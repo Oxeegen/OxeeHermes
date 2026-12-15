@@ -30,12 +30,11 @@
   double quote, semicolon or vertical bar. The folder grants SYSTEM and
   Administrators full control and Users read only.
 
-  -AdminPassword [-AdminUsername, default admin] opens the dashboard (port 9119) and the Webapp
-  (port 9120) to the local network for administration (electron/oxeegen-managed.ts
-  parseMachineAdminAccess): the file gets the
+  -AdminPassword [-AdminUsername, default admin] opens the Webapp to the local network on port 9119
+  for administration (electron/oxeegen-managed.ts parseMachineAdminAccess): the file gets the
   password's scrypt hash, computed with the app's own Python (oxeegen-admin-hash.py), never the
   password, since every user can read it; and an inbound firewall rule "Oxee Hermes administration"
-  opens both ports on domain and private networks. -AdminPassword none removes both.
+  opens the port on domain and private networks. -AdminPassword none removes both.
 
   Prints nothing: the .msi logs what a custom action prints, and the key must never reach a log. With an Oxeegen key, a region other than eu / us
   fails the install.
@@ -84,7 +83,7 @@ if ($Gateways -and $Gateways -ne 'none') {
 $AdminUsername = $AdminUsername.Trim()
 if (-not $AdminUsername) { $AdminUsername = 'admin' }
 $adminLines = @()
-$adminPorts = @(9119, 9120)
+$adminPorts = @(9119)
 $firewallRule = 'Oxee Hermes administration'
 if ($AdminPassword -and $AdminPassword -ne 'none') {
   if ($AdminUsername -notmatch '^[\w.@-]{1,64}$') { [Console]::Error.WriteLine('OXEEGEN_ADMIN_USERNAME must be 1 to 64 letters, digits, ".", "@", "_" or "-"'); exit 1 }

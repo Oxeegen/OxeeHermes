@@ -45,7 +45,7 @@ msiexec /i OxeeHermesBundled-0.8.6-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY
 | `BRAVE_SEARCH_API_KEY` | Une clé Brave Search | aucune | Optionnel : recherche web par Brave pour tous les utilisateurs |
 | `FIRECRAWL_API_KEY` | Une clé Firecrawl | aucune | Optionnel : recherche et lecture de pages web par Firecrawl pour tous les utilisateurs |
 | `HERMES_GATEWAYS` | `"Nom\|URL\|jeton\|image\|description;…"`, ou `none` | aucune | Optionnel, après la 0.8.6 : Hermes distants, chacun avec son bot (nom, image, description), présents chez chaque utilisateur dès le premier lancement |
-| `OXEEGEN_ADMIN_PASSWORD` | Un mot de passe, ou `none` | aucune | Optionnel : ouvre le dashboard (port 9119) et la webapp (port 9120) de chaque poste au réseau local pour l'administration, masqué dans les journaux |
+| `OXEEGEN_ADMIN_PASSWORD` | Un mot de passe, ou `none` | aucune | Optionnel : ouvre la webapp de chaque poste au réseau local (port 9119) pour l'administration, masqué dans les journaux |
 | `OXEEGEN_ADMIN_USERNAME` | Un identifiant (lettres, chiffres, `.` `@` `_` `-`) | `admin` | Optionnel : identifiant de cet accès |
 
 - **Sans aucune de ces clés**, l'installeur n'écrit pas de configuration machine. Chaque utilisateur
@@ -109,33 +109,25 @@ Start-Process msiexec.exe -Wait -ArgumentList '/i "C:\chemin\fichier.msi" /qn OX
 
 ### Accès administrateur par le réseau local
 
-Pour le support et l'administration (postes VDI par exemple), le dashboard Hermes et la webapp de
-chaque poste peuvent être joignables depuis le réseau local, derrière un identifiant et un mot de
-passe :
+Pour le support et l'administration (postes VDI par exemple), la webapp de chaque poste peut être
+joignable depuis le réseau local, derrière un identifiant et un mot de passe :
 
 ```powershell
 msiexec /i OxeeHermesBundled-X.Y.Z-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... OXEEGEN_ADMIN_PASSWORD=...
 ```
 
-L'identifiant est `admin`, sauf si `OXEEGEN_ADMIN_USERNAME` en donne un autre. Les ports sont
-fixes : 9119 pour le dashboard, 9120 pour la webapp. Une seule connexion vaut pour les deux.
+L'identifiant est `admin`, sauf si `OXEEGEN_ADMIN_USERNAME` en donne un autre. Le port est
+toujours 9119.
 
 - L'administrateur ouvre `http://<adresse-du-poste>:9119` dans un navigateur, se connecte, et
-  retrouve le dashboard Hermes de l'utilisateur (`hermes dashboard`) : sessions, fichiers, modèles,
-  journaux, tâches planifiées, skills, plugins, MCP, canaux, appairage, profils, état de la gateway.
-- Sur `http://<adresse-du-poste>:9120`, il retrouve la webapp : Oxee Hermes dans le navigateur,
-  avec les conversations et les agents de l'utilisateur. Elle est servie par la gateway de
-  l'application.
-- **Le dashboard et la webapp écoutent sur toutes les adresses du poste** (`0.0.0.0`) : inutile de connaître l'IP
-  à l'installation. L'application démarre le dashboard une fois son backend prêt et l'arrête en se
-  fermant : il ne tourne que **pendant que l'application est ouverte**. Son activité est dans le journal de
-  l'application (lignes `[admin-dashboard]`).
-- Le dashboard est marqué « déprécié » par Hermes, qui le remplace peu à peu par la webapp de la
-  gateway : il reste fourni dans cette version.
+  retrouve l'Oxee Hermes de l'utilisateur : conversations, agents, réglages. C'est la webapp que
+  sert la gateway de l'application.
+- **La webapp écoute sur toutes les adresses du poste** (`0.0.0.0`) : inutile de connaître l'IP à
+  l'installation. Elle n'est joignable que **pendant que l'application est ouverte**.
 - **Le mot de passe n'est jamais stocké en clair** : l'installeur en calcule l'empreinte (scrypt)
   avec le Python de l'application et n'écrit qu'elle dans le fichier machine (§ 4), lisible par
   tous les utilisateurs du poste. La propriété est masquée dans les journaux msiexec.
-- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP 9119 et 9120, profils Domaine et Privé), pour ces ports et pour le Python de l'application :
+- **Pare-feu** : l'installeur ajoute la règle entrante « Oxee Hermes administration » (TCP 9119, profils Domaine et Privé), pour ce port et pour le Python de l'application :
   Windows ne demande donc pas aux utilisateurs d'autoriser Python. Sur un réseau classé « Public »,
   l'accès reste fermé. La désinstallation la retire.
 - **Sans mot de passe valide, pas d'accès** : sans session, l'API répond 401 et la page renvoie
@@ -152,7 +144,7 @@ fixes : 9119 pour le dashboard, 9120 pour la webapp. Une seule connexion vaut po
 > `http://` autre que `localhost`.
 
 > **Un seul port par poste** : sur un serveur partagé par plusieurs sessions (RDS, Citrix en mode
-> session), seule la première application ouverte obtient les ports.
+> session), seule la première application ouverte obtient le port.
 
 ## 3. Installer
 

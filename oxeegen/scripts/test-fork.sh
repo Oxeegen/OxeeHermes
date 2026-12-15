@@ -45,7 +45,6 @@ DESKTOP_TESTS=(
   electron/oxeegen-upstream-hooks.test.ts
   # Gateways and their bots deployed by the .msi.
   electron/oxeegen-gateways.test.ts
-  electron/oxeegen-admin-dashboard.test.ts
   src/plugins/hermes-bots/oxeegen-admin-agents.test.ts
   src/app/shell/hooks/use-statusbar-items.test.tsx
   # setup.exe updates: GitHub feed, delta update, swap.
