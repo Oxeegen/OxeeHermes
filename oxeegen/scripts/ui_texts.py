@@ -70,7 +70,7 @@ def messaging_texts() -> list[str]:
                     texts.append(ast.literal_eval(node.value))
                 except ValueError:
                     pass
-    source = (DESKTOP / "app" / "messaging" / "index.tsx").read_text(encoding="utf-8")
+    source = (DESKTOP / "app" / "messaging" / "platform-copy.ts").read_text(encoding="utf-8")
     block = source[source.index("const PLATFORM_INTRO"):]
     block = block[: block.index("\n}\n")]
     texts += _strings(block, r":\s*\n?\s*('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")")

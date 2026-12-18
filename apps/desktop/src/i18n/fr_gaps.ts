@@ -47,6 +47,20 @@ export const frGaps = {
     }
   },
   boot: {
+    crashNotice: {
+      rendererTitle: 'Hermes a rechargé sa fenêtre',
+      rendererMessage: reason =>
+        `La fenêtre s’est arrêtée de façon inattendue (Chromium indique : ${reason}) et Hermes l’a rechargée. Les conversations enregistrées avant cela sont conservées.`,
+      killedHint:
+        '« killed » signifie que quelque chose d’extérieur à la fenêtre l’a arrêtée : souvent le système qui libère de la mémoire, mais cela peut aussi être un autre programme.',
+      uncleanTitle: 'Hermes ne s’est pas fermé normalement la dernière fois',
+      uncleanMessage:
+        'La dernière fois, Hermes s’est arrêté sans être quitté normalement : par exemple un plantage, une fermeture forcée, le système qui l’arrête faute de mémoire, ou l’ordinateur qui s’éteint. Les conversations enregistrées avant cela sont conservées ; une réponse encore en cours peut être incomplète.',
+      nextSteps:
+        'Si cela se reproduit, ouvrez les journaux ou lancez hermes debug share --local dans un terminal. Relisez le rapport et retirez-en les informations privées avant de le transmettre à l’assistance. Cet avis n’envoie rien.',
+      openLogs: 'Ouvrir les journaux',
+      getHelp: 'Obtenir de l’aide'
+    },
     failure: {
       bundledReinstallHint: 'Cette installation ne peut pas se réparer depuis l’app : réinstallez l’app pour restaurer son backend.',
       reinstallApp: 'Réinstaller l’app',

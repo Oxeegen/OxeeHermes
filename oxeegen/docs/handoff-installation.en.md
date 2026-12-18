@@ -8,8 +8,9 @@ them and what remains open. The guide for client administrators is
 [installation-msi.en.md](installation-msi.en.md): it is the reference for usage, and this handoff
 does not repeat it.
 
-State as of 16 December 2026: `main` (local branch `wip/1.0.3-merge`), on the upstream v1.0.4
-base. The latest published release is 1.0.4 (15 December 2026), without a macOS `.dmg` for lack of a
+State as of 18 December 2026: `main` (local branch `wip/1.0.7-merge`), on the upstream v1.0.7
+base. 1.0.7 is being prepared: no tag and no release yet. Oxee Hermes follows upstream's version
+numbers, test builds included. The latest published release is 1.0.4 (15 December 2026), without a macOS `.dmg` for lack of a
 Mac runner at GitHub.
 
 ## 1. Overview
@@ -225,7 +226,7 @@ transform per client. It works with PowerShell 5.1, through the `WindowsInstalle
 object, without the Windows SDK.
 
 ```powershell
-.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst [-Brave] [-Firecrawl] [-AdminPassword [-AdminUsername support]] [-Gateway @{ Name = '…'; Url = 'https://…'; Image = 'https://…/logo.png'; Description = '…' }, ...]
+.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst [-Brave] [-Firecrawl] [-AdminPassword [-AdminUsername support]] [-Gateway @{ Name = '…'; Url = 'https://…'; Image = 'https://…/logo.png'; Description = '…' }, ...]
 ```
 
 - **Entering keys:** each key is asked for, masked (`Read-Host -AsSecureString`), to stay out of
@@ -248,7 +249,7 @@ object, without the Windows SDK.
 ## 6. Release CI (`oxeegen-release.yml`)
 
 1. The `windows` job runs `build-bundle.ps1 -Nsis -Version $version`, then builds the deltas from
-   the last `DELTA_RELEASES: 3` releases (for 1.0.4: 0.8.4, 0.8.5 and 0.8.6).
+   the last `DELTA_RELEASES: 3` releases (for 1.0.7: 0.8.5, 0.8.6 and 1.0.4).
 2. The `windows-install-test` job tests the setup.exe install and the delta update.
 3. The `windows-msi` job runs `build-bundle.ps1 -Msi -Version $version`. electron-builder downloads
    WiX; `light` takes about 20 minutes. The artifact holds the `.msi` and `new-oxeegen-mst.ps1`.
@@ -270,7 +271,7 @@ The `.msi` is not signed.
   the "Draft GitHub release" job runs only on a `v*` tag;
 - a pushed `vX.Y.Z` tag builds, tests, then creates the release **as a draft**; it is published by
   hand after checking. Push the tag with `git push origin <commit>:refs/tags/vX.Y.Z`: the local tag
-  of the same name is often upstream's (it is for `v1.0.4`) and must not move;
+  of the same name is often upstream's (it is for `v1.0.4` and `v1.0.7`) and must not move;
 - a release file is replaced with `gh release upload vX.Y.Z <file> --clobber` (done for
   `new-oxeegen-mst.ps1` in 1.0.4).
 
@@ -311,10 +312,11 @@ tooling.
 - **Files:** everything is in `C:\Users\herre\dev\msi-sandbox\` (outside the repository).
   - `oxee-msi.wsb` mounts `release\` read-only on `C:\msi` and `msi-sandbox\` writable on
     `C:\test`. It holds **`<vGPU>Disable</vGPU>`**, without which you get "connection lost".
-  - `msi\` holds the 0.8.6, 0.9.0 and 1.0.4 `.msi` files, and the 0.8.6 `setup.exe`;
+  - `msi\` holds the 0.8.6, 0.9.0, 1.0.4 and 1.0.7 `.msi` files, and the 0.8.6 `setup.exe`;
   - `upgrade-repro.ps1`: installs 0.9.0 with a fake key, lets you open the app and send a
     message, upgrades to 1.0.4 with the app open, then writes `out\upgrade-repro.txt` (UTF-16) and
-    both msiexec logs;
+    both msiexec logs; `upgrade-1.0.7.ps1` runs the same test from 1.0.4 to 1.0.7
+    (`out\upgrade-1.0.7.txt`);
   - `install.ps1` (key asked for, masked), `mst-test.ps1` (retries on error 1618: a fresh Sandbox
     runs its own installs during the first minutes), `set-key.ps1` (rewrites the key if the paste
     failed) and `web-keys-diag.ps1` (shows the masked keys, the composed scope and the
@@ -357,6 +359,10 @@ from Windows, then reopen the session.
   setup.exe installed "for all users" still has to be uninstalled by hand.
 - **App open during an upgrade:** the app ignores Restart Manager (notification area icon).
   `OxeegenCloseApp` closes it; do not remove it.
+- **"Didn't close normally" notice:** the app shows it when it was not quit normally, and
+  `OxeegenCloseApp` stops it by force. `oxeegen-closed-by-installer.ts` drops it when the version
+  changed, or when `oxeegen.env` was rewritten since the previous launch. A plain repair, without
+  properties, can still show it.
 - **Upgrade order:** do not go back to the default `MajorUpgrade`, or the `.hpkg` files in use
   vanish at restart (§ 3).
 - **makensis:** cross-spawn 7.1.2 (pinned for security in `pnpm-workspace.yaml`) escapes a `.cmd`'s
@@ -365,6 +371,9 @@ from Windows, then reopen the session.
   throws if electron-builder changes the shape of the patched code.
 - **Pre-push hook:** on a big upstream merge, `scripts/check` exceeds the hook's 900 s. Run the
   checks by hand, then push with `--no-verify` (with consent).
+- **Starting the delta script:** since 1.0.7, `wrapHandoffForDetachedConsole` (upstream) takes the
+  script, its named parameters and the working directory, and passes them through the
+  `HERMES_UPDATE_HANDOFF` variable. `oxeegen-delta-client.ts` depends on it.
 - **Code 1618:** another install is in progress. Common right after a Sandbox starts.
 - **Taking a hand-edited key into account:** the user must quit the app, notification area icon
   included. A redeploy through `msiexec` closes the app itself.
@@ -391,10 +400,11 @@ from Windows, then reopen the session.
 
 ## 11. Work in progress and open items
 
-- **Upgrade with the app open:** `OxeegenCloseApp` is in the 1.0.4 release and the `.msi` passed
-  the CI test (install, redeploy, uninstall), but the upgrade **with the app open** remains to be
-  validated in Sandbox with `upgrade-repro.ps1`: expect code 0, the app closed by itself, and a
-  message that works after reopening it.
+- **Upgrade with the app open:** validated in Sandbox on 18 December 2026, from 1.0.4 to 1.0.7
+  (`upgrade-1.0.7.ps1`): code 0 in 11 min 20 s, app closed, `.hpkg` files present, no file waiting for
+  a restart.
+- **setup.exe delta:** its launch changed with the 1.0.7 merge. Only unit tests cover it: to try on
+  Windows, from a 1.0.7 to a later version.
 - **`.mst` with an admin password:** the `.mst` is checked on Windows (fake values), not yet a full
   install in Sandbox, nor the twice-masked prompt.
 - **macOS:** no `.dmg` in the 1.0.4 release; rerun the job when GitHub has runners.

@@ -8,9 +8,10 @@ comment les faire tourner et ce qui reste ouvert. Le guide destiné aux administ
 [installation-msi.md](installation-msi.md) : il fait foi pour l'usage, et ce handoff ne le répète
 pas.
 
-État au 16/12/2026 : `main` (branche locale `wip/1.0.3-merge`), sur la base upstream v1.0.4. La
-dernière release publiée est la 1.0.4 (15/12/2026), sans `.dmg` macOS faute de machine Mac chez
-GitHub.
+État au 18/12/2026 : `main` (branche locale `wip/1.0.7-merge`), sur la base upstream v1.0.7. La
+1.0.7 est en préparation : ni tag ni release. Oxee Hermes suit les numéros de version de l'upstream,
+builds de test compris. La dernière release publiée est la 1.0.4 (15/12/2026), sans
+`.dmg` macOS faute de machine Mac chez GitHub.
 
 ## 1. Vue d'ensemble
 
@@ -229,7 +230,7 @@ fabrique donc une transformation par client. Il fonctionne avec PowerShell 5.1, 
 `WindowsInstaller.Installer`, sans Windows SDK.
 
 ```powershell
-.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst [-Brave] [-Firecrawl] [-AdminPassword [-AdminUsername support]] [-Gateway @{ Name = '…'; Url = 'https://…'; Image = 'https://…/logo.png'; Description = '…' }, ...]
+.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst [-Brave] [-Firecrawl] [-AdminPassword [-AdminUsername support]] [-Gateway @{ Name = '…'; Url = 'https://…'; Image = 'https://…/logo.png'; Description = '…' }, ...]
 ```
 
 - **Saisie des clés :** chaque clé est demandée masquée (`Read-Host -AsSecureString`) pour rester
@@ -254,7 +255,7 @@ fabrique donc une transformation par client. Il fonctionne avec PowerShell 5.1, 
 ## 6. CI de release (`oxeegen-release.yml`)
 
 1. Le job `windows` lance `build-bundle.ps1 -Nsis -Version $version`, puis construit les deltas
-   depuis les `DELTA_RELEASES: 3` dernières releases (pour la 1.0.4 : 0.8.4, 0.8.5 et 0.8.6).
+   depuis les `DELTA_RELEASES: 3` dernières releases (pour la 1.0.7 : 0.8.5, 0.8.6 et 1.0.4).
 2. Le job `windows-install-test` teste l'installation du setup.exe et la mise à jour delta.
 3. Le job `windows-msi` lance `build-bundle.ps1 -Msi -Version $version`. electron-builder
    télécharge WiX ; `light` prend environ 20 minutes. L'artifact contient le `.msi` et
@@ -278,7 +279,7 @@ Le `.msi` n'est pas signé.
   « Draft GitHub release » ne tourne que sur un tag `v*` ;
 - un tag `vX.Y.Z` poussé construit, teste, puis crée la release **en brouillon** ; on la publie à la
   main après vérification. Poussez le tag par `git push origin <commit>:refs/tags/vX.Y.Z` : le tag
-  local de même nom est souvent celui de l'upstream (c'est le cas de `v1.0.4`) et ne doit pas
+  local de même nom est souvent celui de l'upstream (c'est le cas de `v1.0.4` et `v1.0.7`) et ne doit pas
   bouger ;
 - un fichier de la release se remplace par `gh release upload vX.Y.Z <fichier> --clobber` (fait pour
   `new-oxeegen-mst.ps1` en 1.0.4).
@@ -320,10 +321,11 @@ clé depuis l'outillage de dev.
   - `oxee-msi.wsb` monte `release\` en lecture seule sur `C:\msi` et `msi-sandbox\` en écriture
     sur `C:\test`. Il contient **`<vGPU>Disable</vGPU>`**, sans quoi on obtient « connexion
     perdue ».
-  - `msi\` contient les `.msi` 0.8.6, 0.9.0 et 1.0.4, et le `setup.exe` 0.8.6 ;
+  - `msi\` contient les `.msi` 0.8.6, 0.9.0, 1.0.4 et 1.0.7, et le `setup.exe` 0.8.6 ;
   - `upgrade-repro.ps1` : installe la 0.9.0 avec une fausse clé, vous laisse ouvrir l'app et envoyer
     un message, met à niveau en 1.0.4 app ouverte, puis écrit `out\upgrade-repro.txt` (UTF-16) et
-    les deux journaux msiexec ;
+    les deux journaux msiexec ; `upgrade-1.0.7.ps1` fait le même test de la 1.0.4 à la 1.0.7
+    (`out\upgrade-1.0.7.txt`) ;
   - `install.ps1` (clé demandée masquée), `mst-test.ps1` (réessaie sur une erreur 1618 : une
     Sandbox neuve lance ses propres installations pendant les premières minutes),
     `set-key.ps1` (réécrit la clé si le collage a échoué) et `web-keys-diag.ps1` (affiche les clés
@@ -368,6 +370,10 @@ Windows est cassée**, lancez `wsl --shutdown` depuis Windows, puis rouvrez la s
   lancement. Un setup.exe installé « pour tous les utilisateurs » reste à désinstaller à la main.
 - **App ouverte pendant une mise à niveau :** l'app ignore le Restart Manager (icône de la zone de
   notification). C'est `OxeegenCloseApp` qui la ferme ; ne la retirez pas.
+- **Avis « ne s'est pas fermé normalement » :** l'app l'affiche quand elle n'a pas été quittée
+  normalement, or `OxeegenCloseApp` l'arrête de force. `oxeegen-closed-by-installer.ts` le supprime si
+  la version a changé, ou si `oxeegen.env` a été réécrit depuis le lancement précédent. Une simple
+  réparation, sans propriété, peut encore l'afficher.
 - **Ordre de la mise à niveau :** ne revenez pas au `MajorUpgrade` par défaut, sinon les `.hpkg`
   en cours d'utilisation disparaissent au redémarrage (§ 3).
 - **makensis :** cross-spawn 7.1.2 (épinglé pour la sécurité dans `pnpm-workspace.yaml`) échappe
@@ -376,6 +382,9 @@ Windows est cassée**, lancez `wsl --shutdown` depuis Windows, puis rouvrez la s
   une erreur si electron-builder change la forme du code visé.
 - **Hook pre-push :** sur une grosse fusion upstream, `scripts/check` dépasse les 900 s du hook.
   Lancez les contrôles à la main, puis poussez avec `--no-verify` (avec accord).
+- **Lancement du script de delta :** depuis la 1.0.7, `wrapHandoffForDetachedConsole` (upstream)
+  reçoit le script, ses paramètres nommés et le dossier de travail, et les passe par la variable
+  `HERMES_UPDATE_HANDOFF`. `oxeegen-delta-client.ts` en dépend.
 - **Code 1618 :** une autre installation est en cours. C'est fréquent juste après le démarrage
   d'une Sandbox.
 - **Prise en compte d'une clé modifiée à la main :** l'utilisateur doit quitter l'app, icône de la
@@ -403,10 +412,11 @@ Windows est cassée**, lancez `wsl --shutdown` depuis Windows, puis rouvrez la s
 
 ## 11. Travaux en cours et ouverts
 
-- **Mise à niveau app ouverte :** `OxeegenCloseApp` est dans la release 1.0.4 et le `.msi` a passé
-  le test CI (installation, redéploiement, désinstallation), mais la mise à niveau **app ouverte**
-  reste à valider en Sandbox avec `upgrade-repro.ps1` : code 0 attendu, app fermée seule, message
-  qui fonctionne après réouverture.
+- **Mise à niveau app ouverte :** validée en Sandbox le 18/12/2026, de la 1.0.4 à la 1.0.7
+  (`upgrade-1.0.7.ps1`) : code 0 en 11 min 20, app fermée, `.hpkg` présents, aucun fichier en attente
+  de redémarrage.
+- **Delta du setup.exe :** son lancement a changé avec la fusion 1.0.7. Il n'est vérifié que par des
+  tests unitaires : à essayer sur Windows, d'une 1.0.7 vers une version suivante.
 - **`.mst` avec mot de passe admin :** le `.mst` est vérifié sur Windows (fausses valeurs), pas
   encore une installation complète en Sandbox, ni la double saisie masquée.
 - **macOS :** pas de `.dmg` dans la release 1.0.4 ; relancer le job quand GitHub a des machines.

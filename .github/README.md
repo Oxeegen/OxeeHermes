@@ -14,7 +14,7 @@
   <a href="https://github.com/Oxeegen/OxeeHermes/releases/latest"><img src="https://img.shields.io/github/v/release/Oxeegen/OxeeHermes?label=release&color=5E4AF5" alt="Latest release"></a>
   <a href="/LICENSE"><img src="https://img.shields.io/badge/license-MIT-5E4AF5" alt="MIT"></a>
   <img src="https://img.shields.io/badge/Windows-setup.exe%20%C2%B7%20.msi-5E4AF5" alt="Windows setup.exe and .msi">
-  <a href="https://github.com/NousResearch/hermes-agent"><img src="https://img.shields.io/badge/based%20on-Hermes%20Agent%201.0.4-5E4AF5" alt="Based on Hermes Agent 1.0.4"></a>
+  <a href="https://github.com/NousResearch/hermes-agent"><img src="https://img.shields.io/badge/based%20on-Hermes%20Agent%201.0.7-5E4AF5" alt="Based on Hermes Agent 1.0.7"></a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@
 - **Bots.** Long-lived agents with their own profile, memory and chat, alone or in group rooms, on
   this computer or on a remote Hermes gateway.
 - **In French.** The whole interface, Bot Mode included, follows the system language.
+- **It suggests the next step.** After a reply, the message box can offer your next message in grey;
+  accept it with one key, or turn it off in Settings › Appearance.
 - **Kept up to date.** Settings › About shows what is new in the installed version and installs the
   next release from GitHub in one click.
 - **Ready for IT.** An `.msi` installs it for every user of a computer, with the region, key, remote
@@ -128,7 +130,7 @@ official Hermes install.
 ## Based on Hermes Agent
 
 Oxee Hermes is a fork of [Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT,
-© 2025 Nous Research) by [Oxeegen](https://github.com/Oxeegen), based on Hermes Agent v1.0.4 (14 December 2026).
+© 2025 Nous Research) by [Oxeegen](https://github.com/Oxeegen), based on Hermes Agent v1.0.7 (18 December 2026).
 Everything Oxee Hermes changes lives in
 a small, regenerable layer (`oxeegen/`, `apps/desktop/src/oxeegen/`, the Oxeegen model provider plugin
 and a few guarded hooks), so upstream releases can still be merged. Thanks to the Nous Research team

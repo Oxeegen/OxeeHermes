@@ -7,20 +7,21 @@ through GPO, Intune, SCCM or by hand. The Oxeegen region and API key can be supp
 time, so users have nothing to type. The Brave and Firecrawl web search keys, and remote gateways
 (the bots), can be supplied too, optionally.
 
-Validated in Windows Sandbox (Windows 11) with 0.8.6 on 17 November 2026, then with 1.0.4 on
-15 December 2026 (administration over the local network). Every release is also installed,
+Validated in Windows Sandbox (Windows 11) with 0.8.6 on 17 November 2026, with 1.0.4 on
+15 December 2026 (administration over the local network), then with 1.0.7 on 18 December 2026
+(update from 1.0.4 with the app open). Every release is also installed,
 redeployed and uninstalled automatically before it is published.
 
 ## Quick start
 
 ```powershell
-msiexec /i OxeeHermesBundled-1.0.4-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...
+msiexec /i OxeeHermesBundled-1.0.7-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...
 ```
 
 With the optional web search keys:
 
 ```powershell
-msiexec /i OxeeHermesBundled-1.0.4-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... BRAVE_SEARCH_API_KEY=... FIRECRAWL_API_KEY=fc-...
+msiexec /i OxeeHermesBundled-1.0.7-x64.msi /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... BRAVE_SEARCH_API_KEY=... FIRECRAWL_API_KEY=fc-...
 ```
 
 - A silent install, in about 5 to 10 minutes. If Oxee Hermes is open, in any session, the `.msi`
@@ -157,7 +158,7 @@ of `new-oxeegen-mst.ps1` (§ 3).
 In an **administrator** PowerShell:
 
 ```powershell
-msiexec /i "C:\path\OxeeHermesBundled-1.0.4-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... /l*v "C:\Temp\oxee-install.log"
+msiexec /i "C:\path\OxeeHermesBundled-1.0.7-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-... /l*v "C:\Temp\oxee-install.log"
 ```
 
 - `/qn`: no window. `msiexec` returns at once and installs in the background. The install is done
@@ -175,7 +176,7 @@ msiexec /i "C:\path\OxeeHermesBundled-1.0.4-x64.msi" /qn OXEEGEN_REGION=eu OXEEG
 Add a **Windows app (Win32)**, that is the `.msi` packaged as `.intunewin`, or a **line-of-business
 (LOB)** `.msi` app:
 
-- Install command: `msiexec /i "OxeeHermesBundled-1.0.4-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...`
+- Install command: `msiexec /i "OxeeHermesBundled-1.0.7-x64.msi" /qn OXEEGEN_REGION=eu OXEEGEN_API_KEY=sk-...`
   (for a LOB app, put only the properties in "Command-line arguments").
 - Install behavior: **device**.
 - Uninstall command: `msiexec /x {ProductCode} /qn`. Intune fills it in from the `.msi`.
@@ -188,7 +189,7 @@ options go through a **`.mst` transform**, one per client, made by the `new-oxee
 script. The `.msi` and this script are attached to every Oxee Hermes GitHub release.
 
 **1. Download**, from the release (`https://github.com/Oxeegen/OxeeHermes/releases/latest`):
-`OxeeHermesBundled-1.0.4-x64.msi` and `new-oxeegen-mst.ps1`.
+`OxeeHermesBundled-1.0.7-x64.msi` and `new-oxeegen-mst.ps1`.
 
 **2. Make the client's `.mst`**, on any Windows computer, in PowerShell 5.1 or later, with neither
 administrator rights nor the Windows SDK, in the folder of both files:
@@ -196,7 +197,7 @@ administrator rights nor the Windows SDK, in the folder of both files:
 ```powershell
 Unblock-File .\new-oxeegen-mst.ps1
 Set-ExecutionPolicy -Scope Process Bypass
-.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst
+.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst
 ```
 
 - **Each key is asked for, masked**, so it stays out of the history. Paste it with a right-click:
@@ -222,7 +223,7 @@ computer, absolute or relative to the current folder; read and shrunk when the `
 in):
 
 ```powershell
-.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
+.\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
   Name = 'Customer support'; Url = 'https://support.client.com'
   Image = 'https://www.client.com/support-logo.png'; Description = 'Answers support questions'
 }, @{ Name = 'Accounting'; Url = 'https://accounting.client.com' }
@@ -234,11 +235,11 @@ becomes JPEG on a white background, and a photo is shrunk down to 128 px if need
 To try the `.mst` before deploying it, on a test computer or in Windows Sandbox, as administrator:
 
 ```powershell
-msiexec /i .\OxeeHermesBundled-1.0.4-x64.msi TRANSFORMS=.\client-a.mst /qn /l*v C:\Temp\oxee.log
+msiexec /i .\OxeeHermesBundled-1.0.7-x64.msi TRANSFORMS=.\client-a.mst /qn /l*v C:\Temp\oxee.log
 ```
 
 **3. Put the files on a share**, one folder per version, for example
-`\\server\deploy\OxeeHermes\1.0.4\` with the `.msi` and the `.mst`. Computer accounts must be able
+`\\server\deploy\OxeeHermes\1.0.7\` with the `.msi` and the `.mst`. Computer accounts must be able
 to read them (share and NTFS permissions). With one `.mst` per client, restrict each `.mst` to that
 client's computers, not to all "Domain Computers": the key is readable in it.
 
@@ -344,7 +345,7 @@ Permissions set by the installer on the `C:\ProgramData\Oxee Hermes` folder (inh
 |---|---|---|
 | New version, same key | `msiexec /i OxeeHermesBundled-<new>-x64.msi /qn` | Kept as is, including your manual edits |
 | New version and new key or region | `msiexec /i OxeeHermesBundled-<new>-x64.msi /qn OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Region and key replaced, your other lines kept |
-| Same version, new key or region | `msiexec /i OxeeHermesBundled-1.0.4-x64.msi /qn REINSTALL=ALL REINSTALLMODE=vomus OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Region and key replaced |
+| Same version, new key or region | `msiexec /i OxeeHermesBundled-1.0.7-x64.msi /qn REINSTALL=ALL REINSTALLMODE=vomus OXEEGEN_REGION=us OXEEGEN_API_KEY=sk-...` | Region and key replaced |
 | Add or change a web search key | One of the two commands above, with only `BRAVE_SEARCH_API_KEY=...` or `FIRECRAWL_API_KEY=...` | That key replaced; region, Oxeegen key and other lines kept |
 | Add, change or remove bots | One of the commands above, with only `HERMES_GATEWAYS="..."` (the full list, or `none`) | List replaced, other lines kept |
 | Change the key without reinstalling | Edit `C:\ProgramData\Oxee Hermes\oxeegen.env` as administrator | Applied at the next launch |
@@ -360,7 +361,7 @@ Permissions set by the installer on the `C:\ProgramData\Oxee Hermes` folder (inh
 ## 8. Uninstalling
 
 ```powershell
-msiexec /x "C:\path\OxeeHermesBundled-1.0.4-x64.msi" /qn
+msiexec /x "C:\path\OxeeHermesBundled-1.0.7-x64.msi" /qn
 ```
 
 Or, without the file, finding the install by its name:

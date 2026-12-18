@@ -8,13 +8,13 @@
   through a transform declared in the package's Modifications tab. This writes a .mst that sets
   OXEEGEN_REGION and OXEEGEN_API_KEY in the Property table, one file per client:
 
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst -Brave -Firecrawl
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst -Gateway @{
       Name = 'Support client'; Url = 'https://support.client.com'
       Image = 'https://www.client.com/logo-support.png'; Description = 'Answers the support questions'
     }, @{ Name = 'Compta'; Url = 'https://compta.client.com' }
-    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.4-x64.msi -Region eu -Out .\client-a.mst -AdminPassword
+    .\new-oxeegen-mst.ps1 -Msi .\OxeeHermesBundled-1.0.7-x64.msi -Region eu -Out .\client-a.mst -AdminPassword
 
   Each key is asked for, masked (right-click to paste: Ctrl+V can corrupt a masked prompt), so it
   stays out of the shell history. -Brave and -Firecrawl add the BRAVE_SEARCH_API_KEY and
