@@ -86,6 +86,8 @@ export interface CrashRecoveryTracker {
 export function createCrashRecoveryTracker(options: {
   store: RunStateStore
   version: string
+  /** Oxee Hermes: the previous run was ended on purpose (oxeegen-closed-by-installer.ts). */
+  expectedStop?: (previous: { startedAt?: number; version?: string }) => boolean
   now?: () => number
   log?: (line: string) => void
 }): CrashRecoveryTracker {
@@ -106,7 +108,7 @@ export function createCrashRecoveryTracker(options: {
     beginRun() {
       const previous = parseRunState(options.store.read())
 
-      if (previous?.state === 'running') {
+      if (previous?.state === 'running' && !options.expectedStop?.(previous)) {
         log('[crash-notice] previous run did not reach a normal quit; will tell the user once')
         pending.push({
           kind: 'previous-run-unclean',

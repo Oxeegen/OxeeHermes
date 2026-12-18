@@ -124,6 +124,8 @@ const HOOKS: Hook[] = [
   { file: 'apps/desktop/src/components/chat/intro.tsx', needs: ['<OxeeIntroWordmark />'], why: 'Oxee Hermes wordmark over an empty chat' },
   { file: 'apps/desktop/src/store/titlebar-app-actions.ts', needs: ["'new-browser': {}", "['new-browser', 'settings', 'layout', 'hud']"], why: 'titlebar width reserves the button' },
   { file: 'apps/desktop/src/i18n/en.ts', needs: ["'view.newBrowserTab': 'New browser tab'"], why: 'shortcut label' },
+  { file: 'apps/desktop/electron/main.ts', needs: ['expectedStop: previous => closedByInstaller('], why: 'no "did not close normally" notice after the .msi closed the app' },
+  { file: 'apps/desktop/electron/crash-recovery-notice.ts', needs: ['!options.expectedStop?.(previous)'], why: 'no "did not close normally" notice after the .msi closed the app' },
   { file: 'apps/shared/src/gateway-failure.ts', needs: ['Could not connect to (?:Oxee )?Hermes gateway', 'Timed out connecting to (?:Oxee )?Hermes backend'], why: 'rebranded connection errors still read as "cannot reach the app"' },
   // Isolation from an installed official Hermes
   { file: 'apps/desktop/electron/main.ts', needs: ['applyOxeegenManagedScope(', "'oxee-hermes'", 'app.setAppUserModelId(PRODUCT_IDENTITY.appId)'], why: 'managed scope, own deep-link scheme, own AUMID' },

@@ -466,6 +466,7 @@ import {
 } from './oauth-rest-request'
 import { requestWithSessionCookieRecovery, type SessionCookieOwner } from './oauth-session-recovery'
 import { wireOauthSessionResponse } from './oauth-session-response'
+import { closedByInstaller } from './oxeegen-closed-by-installer'
 import { createAdminGateways, machineConfigFile } from './oxeegen-gateways'
 import { applyOxeegenManagedScope } from './oxeegen-managed'
 import { retireSetupInstall } from './oxeegen-retire-setup'
@@ -1345,6 +1346,7 @@ let desktopSshBudgets: DesktopSshBudgets = {} // desktop.ssh_*_timeout (#132508)
 const crashRecovery = createCrashRecoveryTracker({
   store: fileRunStateStore(() => app.getPath('userData')),
   version: app.getVersion(),
+  expectedStop: previous => closedByInstaller(previous, app.getVersion(), machineConfigFile(app.isPackaged, SOURCE_REPO_ROOT)),
   log: rememberLog
 })
 

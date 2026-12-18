@@ -1,9 +1,6 @@
 import { translateNow } from '@/i18n'
 import { notify } from '@/store/notifications'
 
-// Where a person gets help with a crash they cannot explain. Opening it sends nothing.
-export const CRASH_HELP_URL = 'https://github.com/NousResearch/hermes-agent/issues'
-
 type CrashRecoveryNotice = Awaited<
   ReturnType<NonNullable<NonNullable<Window['hermesDesktop']>['takeCrashRecoveryNotices']>>
 >[number]
@@ -33,11 +30,8 @@ function showNotice(notice: CrashRecoveryNotice) {
     action: {
       label: translateNow('boot.crashNotice.openLogs'),
       onClick: () => void desktop?.revealLogs?.().catch(() => undefined)
-    },
-    secondaryAction: {
-      label: translateNow('boot.crashNotice.getHelp'),
-      onClick: () => void desktop?.openExternal?.(CRASH_HELP_URL)
     }
+    // Oxee Hermes: no "Get help" button, it opened upstream's issue tracker.
   })
 }
 
