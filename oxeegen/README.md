@@ -157,7 +157,7 @@ Installer les dépendances avec `pnpm install --frozen-lockfile` à la racine, a
 **Source unique** : `plugins/model-providers/oxeegen/oxeegen.json` contient les régions, leurs URLs, le
 nom de la variable de clé de chaque région, les modèles et la voix. Les URLs sont les vraies : EU
 `inference-04`, US `inference-02`. Modèles (vérifiés sur l'endpoint EU le 16/10/2026) : principal
-`Oxee-max`, annexes `Oxee-flash`, sélecteur `Oxee-max/pro/ultra/flash/instant`. Voix : reconnaissance
+`Oxee-max`, annexes `Oxee-max`, sélecteur `Oxee-max/pro/ultra/flash/instant`. Voix : reconnaissance
 commune aux deux régions (`voxee-stt`, dictée en direct sur `voxee-stt-realtime`) ; synthèse propre à
 chaque région (`regions.<id>.voice`) : EU `voxee-tts-pro` avec les voix françaises voxee (défaut
 `fr_chloe`), US `voxee-tts-mini` avec les voix Kokoro (défaut `af_heart` ; `voxee-tts` répond 500 sur
