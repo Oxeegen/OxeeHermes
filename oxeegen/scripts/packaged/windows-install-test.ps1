@@ -8,6 +8,9 @@
     2. updates it with the new setup (-NewSetup) using the arguments electron-updater passes
        (--updated --force-run /S, how a 0.8.2 app updates), then again without /S (how the app
        updates from now on: progress window, no question, closes and relaunches by itself);
+       The previous gateway still runs during the first update, and one process alone during the
+       second: both must be stopped, and the local gateway must then run the installed version.
+       An update that finds payload files in use must leave an app that still starts;
     3. uninstalls it;
     4. with -DeltaPlan: reinstalls the previous release, prepares the delta while the app runs
        (the app's own code, apply-delta.mjs), swaps it in as the app quits
@@ -122,6 +125,22 @@ function Check-Installed([string]$step, [string]$version) {
   Check "${step}: oxee-hermes command shim" (Test-Path $cli)
 }
 
+# What runs from the install folder, with or without a window. Callers count it as @(Install-Processes).Count:
+# one process alone has no Count in Windows PowerShell 5.1.
+function Install-Processes {
+  Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith("$installDir\", 'OrdinalIgnoreCase') }
+}
+
+# The local gateway as the app starts or finds it (`gateway ensure`): its state, the version of its
+# code (gateway) and the version of the installed code (client). The launcher uses the app's own data folder.
+function Ensure-Gateway {
+  $output = (& (Join-Path $installDir 'cli\oxee-hermes.cmd') gateway ensure --json --timeout 180) -join "`n"
+  try { $answer = $output | ConvertFrom-Json } catch { $answer = $null }
+  $found = [pscustomobject]@{ State = "$($answer.state)"; Gateway = "$($answer.endpoint.code_sha)"; Client = "$($answer.client_code_sha)" }
+  Write-Host "      gateway: state=$($found.State) runs=$($found.Gateway) installed=$($found.Client) processes=$(@(Install-Processes).Count)"
+  return $found
+}
+
 # 1. First install of the previous release, "only for me".
 Run-Step 'install previous release' $PreviousSetup @('/S', '/currentuser') | Out-Null
 Stop-App
@@ -129,14 +148,16 @@ $previous = (Uninstall-Entry).DisplayVersion
 Check-Installed 'install' $previous
 
 # 2. Update to the new build, with electron-updater's arguments.
-# The window is closed but the gateway still runs, alone, from the payload: the installer must stop it.
-$python = Get-ChildItem (Join-Path $installDir 'resources\agent-payload\tools') -Recurse -Filter python.exe | Select-Object -First 1
-Check 'update: the payload has a python to leave running' ([bool]$python)
-$gateway = Start-Process -FilePath $python.FullName -ArgumentList '-c', '"import time; time.sleep(3600)"' -WindowStyle Hidden -PassThru
-Start-Sleep -Seconds 2
-Check 'update: a lone payload process runs before it' (-not $gateway.HasExited)
+# The window is closed but the previous release's gateway still runs: the installer must stop it.
+$before = Ensure-Gateway
+Check 'update: the previous gateway runs before it' ($before.State -eq 'ready')
+$oldProcesses = @(Install-Processes | ForEach-Object { $_.ProcessId })
+Check 'update: it is still there without a window' ($oldProcesses.Count -gt 0)
 Run-Step 'update to the new build' $NewSetup @('--updated', '--force-run', '/S') | Out-Null
-Check 'update: the lone payload process was stopped' $gateway.HasExited
+Check 'update: the previous gateway was stopped' (-not (Install-Processes | Where-Object { $oldProcesses -contains $_.ProcessId }))
+$after = Ensure-Gateway
+Check 'update: the local gateway starts' ($after.State -eq 'ready')
+Check 'update: the local gateway runs the installed version' ($after.Gateway -and $after.Gateway -eq $after.Client) "(gateway $($after.Gateway), installed $($after.Client))"
 Check 'update: the app was relaunched' ([bool](Get-Process | Where-Object { $_.Path -like "$installDir\Oxee Hermes.exe" }))
 Stop-App
 Check-Installed 'update' $NewVersion
@@ -144,6 +165,12 @@ Check-Installed 'update' $NewVersion
 # 2b. The update path the app takes from now on (electron/updater/nsis-client.ts: no /S): the
 # installer shows its progress but must ask nothing and close by itself. A page waiting for an
 # answer (install mode, folder, finish) would hold it until the timeout, which fails the step.
+# One process alone in the install folder: electron-builder's own check does not see it.
+$python = Get-ChildItem (Join-Path $installDir 'resources\agent-payload\tools') -Recurse -Filter python.exe | Select-Object -First 1
+Check 'update with progress window: the payload has a python to leave running' ([bool]$python)
+$lone = Start-Process -FilePath $python.FullName -ArgumentList '-c', '"import time; time.sleep(3600)"' -WindowStyle Hidden -PassThru
+Start-Sleep -Seconds 2
+Check 'update with progress window: a lone process runs before it' (@(Install-Processes).Count -eq 1) "(found $(@(Install-Processes).Count))"
 Remove-Item $timingsLog -Force -ErrorAction SilentlyContinue
 $interactive = [Diagnostics.Stopwatch]::StartNew()
 $process = Start-Process -FilePath $NewSetup -ArgumentList @('--updated', '--force-run') -PassThru
@@ -152,10 +179,30 @@ $timings['update with progress window'] = [math]::Round($interactive.Elapsed.Tot
 Show-InstallerMarks 'update with progress window'
 Check 'update with progress window: closes by itself, asking nothing' $closed
 if (-not $closed) { $process | Stop-Process -Force }
+Check 'update with progress window: the lone process was stopped' $lone.HasExited
 Start-Sleep -Seconds 8
 Check 'update with progress window: the app was relaunched' ([bool](Get-Process | Where-Object { $_.Path -like "$installDir\Oxee Hermes.exe" }))
 Stop-App
 Check-Installed 'update with progress window' $NewVersion
+
+# 2c. Another program holds a file of the payload: the update's uninstall gives up and the app still starts.
+$payload = Join-Path $installDir 'resources\agent-payload'
+function Payload-Files { @(Get-ChildItem $payload -Recurse -File -Force -ErrorAction SilentlyContinue).Count }
+$filesBefore = Payload-Files
+$held = [IO.File]::Open((Join-Path $payload 'manifest.json'), 'Open', 'Read', 'None')
+try {
+  # _?= runs it in place, as the installer does, so that its exit code comes back; it must stay last, unquoted.
+  $process = Start-Process -FilePath (Join-Path $installDir 'Uninstall Oxee Hermes.exe') -PassThru `
+    -ArgumentList "/S /KEEP_APP_DATA /currentuser --updated _?=$installDir"
+  $null = $process.Handle
+  $ended = $process.WaitForExit(300000)
+  if (-not $ended) { $process | Stop-Process -Force }
+} finally { $held.Dispose() }
+Check 'files in use: the uninstall reports a failure' ($ended -and $process.ExitCode -ne 0) "(ended $ended, exit $($process.ExitCode))"
+$filesAfter = Payload-Files
+Check 'files in use: the payload is complete' ($filesBefore -gt 0 -and $filesAfter -eq $filesBefore) "($filesBefore files before, $filesAfter after)"
+Check 'files in use: the gateway still starts' ((Ensure-Gateway).State -eq 'ready')
+Stop-App
 
 # 3. Uninstall.
 $uninstaller = Join-Path $installDir 'Uninstall Oxee Hermes.exe'
