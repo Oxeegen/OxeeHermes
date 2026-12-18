@@ -77,8 +77,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DELTA_RELEASES: 3
         run: |
+          # A rebuild of a published version is not a release to update from.
           for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
-              --limit "$DELTA_RELEASES" --json tagName --jq '.[].tagName'); do
+              --json tagName --jq '.[].tagName' | grep -vxF "v${VERSION#v}" | head -n "$DELTA_RELEASES"); do
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'OxeeHermesBundled-Setup-*-x64.exe' --dir "dist/previous/$tag"
           done
 
@@ -112,12 +113,16 @@ jobs:
           name: windows
           path: dist/windows
 
-      # The update starts from what users run today: the latest published release.
+      # The update starts from what users run today: the latest published release, other than a
+      # published build of this same version.
       - name: Download the latest published release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern 'OxeeHermesBundled-Setup-*-x64.exe' --dir dist/previous
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --json tagName --jq '.[].tagName' | grep -vxF "v${VERSION#v}" | head -n 1)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'OxeeHermesBundled-Setup-*-x64.exe' --dir dist/previous
 
       - name: Install, update and uninstall
         shell: powershell
