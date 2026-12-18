@@ -61,6 +61,37 @@
   ${endIf}
 !macroend
 
+; Stops what runs from $INSTDIR, in place of electron-builder's check: that one counts processes with
+; (...).Count, which Windows PowerShell 5.1 leaves empty for a single process. The gateway outlives the
+; window, so it is often that one: it went unseen, held the payload, and the update failed with
+; "cannot be closed". The folder goes through the environment: a user name may hold a quote.
+; Exit 0: nothing runs any more; 1: something does; anything else: PowerShell is not usable.
+!macro oxeegenAppProcesses stop outVar
+  System::Call 'kernel32::SetEnvironmentVariable(t "OXEE_INSTALL_DIR", t "$INSTDIR\")'
+  nsExec::Exec `"$PowerShellPath" -NoProfile -NonInteractive -Command "function Find { Get-CimInstance Win32_Process | Where-Object { $$_.ExecutablePath -and $$_.ExecutablePath.StartsWith($$env:OXEE_INSTALL_DIR, 'OrdinalIgnoreCase') -and $$_.Name -notlike 'Uninstall *' } }; $$left = @(Find); for ($$i = 0; ${stop} -and $$left.Count -and $$i -lt 20; $$i++) { $$left | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 500; $$left = @(Find) }; exit [int]($$left.Count -gt 0)"`
+  Pop ${outVar}
+!macroend
+
+!macro customCheckAppRunning
+  !insertmacro oxeegenAppProcesses 0 $R0
+  ${if} $R0 == 1
+    ${ifNot} ${isUpdated}
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDOK +2
+      Quit
+    ${endIf}
+    DetailPrint "$(appClosing)"
+    ${do}
+      !insertmacro oxeegenAppProcesses 1 $R0
+      ${if} $R0 != 1
+        ${exitDo}
+      ${endIf}
+      ; Started as administrator, most likely: only the user can close it.
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY +2
+      Quit
+    ${loop}
+  ${endIf}
+!macroend
+
 ; The payload ships as ONE tar (scripts/oxeegen-payload-archive.mjs): NSIS writing ~38,000 files
 ; one by one under Defender took most of a 19-minute update; tar.exe extracts them in seconds.
 !macro oxeegenExtractPayload
@@ -108,6 +139,16 @@
   ; one (the update path's atomic rename): the app is stopped by now, and an update extracts a
   ; complete new payload anyway.
   ${if} ${FileExists} "$INSTDIR\resources\agent-payload\*.*"
+    ; Renaming fails while a program works in the folder or holds a file open: give up before anything is deleted, so a
+    ; cancelled update leaves an app that still starts.
+    ${if} ${isUpdated}
+      ClearErrors
+      Rename "$INSTDIR\resources\agent-payload" "$INSTDIR\resources\agent-payload.old"
+      ${if} ${Errors}
+        Abort "The Oxee Hermes components are in use."
+      ${endIf}
+      Rename "$INSTDIR\resources\agent-payload.old" "$INSTDIR\resources\agent-payload"
+    ${endIf}
     DetailPrint "Removing the Oxee Hermes components..."
     !insertmacro oxeegenSystemTool "cmd.exe" $R7
     nsExec::Exec '"$R7" /c rd /s /q "$INSTDIR\resources\agent-payload"'

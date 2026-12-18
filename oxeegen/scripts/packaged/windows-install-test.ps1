@@ -129,7 +129,14 @@ $previous = (Uninstall-Entry).DisplayVersion
 Check-Installed 'install' $previous
 
 # 2. Update to the new build, with electron-updater's arguments.
+# The window is closed but the gateway still runs, alone, from the payload: the installer must stop it.
+$python = Get-ChildItem (Join-Path $installDir 'resources\agent-payload\tools') -Recurse -Filter python.exe | Select-Object -First 1
+Check 'update: the payload has a python to leave running' ([bool]$python)
+$gateway = Start-Process -FilePath $python.FullName -ArgumentList '-c', '"import time; time.sleep(3600)"' -WindowStyle Hidden -PassThru
+Start-Sleep -Seconds 2
+Check 'update: a lone payload process runs before it' (-not $gateway.HasExited)
 Run-Step 'update to the new build' $NewSetup @('--updated', '--force-run', '/S') | Out-Null
+Check 'update: the lone payload process was stopped' $gateway.HasExited
 Check 'update: the app was relaunched' ([bool](Get-Process | Where-Object { $_.Path -like "$installDir\Oxee Hermes.exe" }))
 Stop-App
 Check-Installed 'update' $NewVersion
