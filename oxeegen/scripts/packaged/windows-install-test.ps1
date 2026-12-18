@@ -229,6 +229,9 @@ if ($DeltaPlan) {
   Run-Step 'reinstall previous release' $PreviousSetup @('/S', '/currentuser') | Out-Null
   Stop-App
   Check "delta: the previous release is $($plan.from)" ((Uninstall-Entry).DisplayVersion -eq $plan.from)
+  # When a newer version is online, the app prepares that update by itself, in the folder this test uses.
+  $appData = New-Item -ItemType Directory -Force (Join-Path $env:APPDATA 'Oxee Hermes-oxeegen')
+  Set-Content -Path (Join-Path $appData.FullName 'updates.json') -Value '{"backgroundPrestage": false}' -Encoding ASCII
   $app = Start-Process -FilePath (Join-Path $installDir 'Oxee Hermes.exe') -PassThru
   Start-Sleep -Seconds 20
 
