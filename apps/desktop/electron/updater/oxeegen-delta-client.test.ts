@@ -137,16 +137,16 @@ describe('Oxee Hermes delta update client', () => {
 
     client.swapAndQuit(staged!)
 
-    const [command, args, options] = vi.mocked(deps.spawn!).mock.calls[0] as unknown as [string, string[], { cwd: string }]
+    const [command, , options] = vi.mocked(deps.spawn!).mock.calls[0] as unknown as [string, string[], { env: NodeJS.ProcessEnv }]
     expect(command).toMatch(/cmd\.exe$/i)
-    const script = args[args.indexOf('-File') + 1]
-    expect(script.startsWith(deps.tempDir)).toBe(true)
-    expect(fs.readFileSync(script, 'utf8')).toBe('# swap')
-    expect(args.slice(args.indexOf('-InstallDir'))).toEqual([
-      '-InstallDir', installDir, '-StagedDir', installDir + STAGING_SUFFIX, '-Version', '1.1.0',
-      '-ExeName', 'Oxee Hermes.exe', '-FailureMarker', path.join(deps.userData, 'oxeegen-delta-failed.txt'), '-AppPid', '4242'
-    ])
-    expect(options.cwd).toBe(deps.tempDir)
+    const handoff = JSON.parse(options.env.HERMES_UPDATE_HANDOFF!) as { script: string; parameters: object; cwd: string }
+    expect(handoff.script.startsWith(deps.tempDir)).toBe(true)
+    expect(fs.readFileSync(handoff.script, 'utf8')).toBe('# swap')
+    expect(handoff.parameters).toEqual({
+      InstallDir: installDir, StagedDir: installDir + STAGING_SUFFIX, Version: '1.1.0',
+      ExeName: 'Oxee Hermes.exe', FailureMarker: path.join(deps.userData, 'oxeegen-delta-failed.txt'), AppPid: 4242
+    })
+    expect(handoff.cwd).toBe(deps.tempDir)
     expect(deps.quit).toHaveBeenCalledOnce()
   })
 })

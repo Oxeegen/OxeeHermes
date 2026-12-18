@@ -980,7 +980,7 @@ export function SimplifiedGlobalNav({ onNavigate, footer }: SimplifiedGlobalNavP
       ref={navRef}
       style={{ ...navProgressStyle(effectiveWidth, direction), width: `${effectiveWidth}px` }}
     >
-      <div className="portal-nav-header" data-slot="global-nav-header">
+      <div className="portal-nav-header" data-slot="global-nav-header" data-window-drag="">
         <GlobalNavWingBadge collapsed={collapsed} compact={compact} navId={navId} onToggle={toggleNav} />
         <span className="portal-nav-brand">Oxee Hermes</span>
         <Tip label={t.titlebar.search}>

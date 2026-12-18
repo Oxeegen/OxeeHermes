@@ -2,6 +2,7 @@ import { RemoteSetupFields } from '@/components/remote-setup/fields'
 import type { useRemoteSetup } from '@/components/remote-setup/use-remote-setup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
 import { Loader2 } from '@/lib/icons'
 import { OXEEGEN_HERMES_CLOUD } from '@/oxeegen/settings-policy'
@@ -11,6 +12,7 @@ import type { CloudMachinesLoad } from './cloud-machines-state'
 import type { ConnectionKindMeta } from './connection-row'
 import type { EditorState } from './connections-registry'
 import { ListRow, Pill } from './primitives'
+import { useSshAgentToolsCopy } from './ssh-agent-tools-copy'
 
 interface ConnectionEditorFieldsProps {
   editor: EditorState
@@ -130,6 +132,7 @@ function ConnectionEditorForm({
 }: ConnectionEditorFormProps) {
   const { t } = useI18n()
   const s = t.settings.connections
+  const agentToolsCopy = useSshAgentToolsCopy()
 
   return (
     <>
@@ -185,6 +188,17 @@ function ConnectionEditorForm({
             }
             description={t.settings.gateway.sshHermesPathDesc}
             title={t.settings.gateway.sshHermesPathTitle}
+          />
+          <ListRow
+            action={
+              <Switch
+                aria-label={agentToolsCopy.toggleTitle}
+                checked={editor.agentExec}
+                onCheckedChange={(checked: boolean) => onEditorChange({ ...editor, agentExec: checked })}
+              />
+            }
+            description={agentToolsCopy.toggleDesc}
+            title={agentToolsCopy.toggleTitle}
           />
         </>
       )}

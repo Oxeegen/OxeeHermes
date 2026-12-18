@@ -9,10 +9,13 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
 import { $chatTextScale, CHAT_TEXT_SCALE_PRESETS, setChatTextScale } from '@/store/chat-text-scale'
+import { $composerAutopredict, setComposerAutopredict } from '@/store/composer-autopredict'
+import { $edgeHoverReveal, setEdgeHoverReveal } from '@/store/edge-hover-reveal'
 import { recordIaAction } from '@/store/ia-metrics'
 import { $spentTipCount, $tipsEnabled, resetTips, setTipsEnabled } from '@/store/tips'
 import { $toursEnabled, setToursEnabled } from '@/store/tours'
 import { useTheme } from '@/themes/context'
+import { PORTAL_SKIN_NAME } from '@/themes/presets'
 
 import { ArtworkPicker } from '../discovery/make-it-yours'
 import { $artworkChoice, NO_ARTWORK, setArtworkShown } from '../redesign/artwork'
@@ -42,9 +45,12 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
   const { t, locale, isSavingLocale } = useI18n()
   const copy = appearanceOverviewCopy(locale)
   const pages = useSettingsPagesCopy()
-  const { defaultThemeName, themeName } = useTheme()
-  const ownsArtwork = themeName === defaultThemeName
+  const { setTheme, themeName } = useTheme()
+  // Oxee Hermes: the artworks are the Portal skin's (portal-artwork.css); the default skin is Oxeegen.
+  const ownsArtwork = themeName === PORTAL_SKIN_NAME
   const chatTextScale = useStore($chatTextScale)
+  const composerAutopredict = useStore($composerAutopredict)
+  const edgeHoverReveal = useStore($edgeHoverReveal)
   const tipsEnabled = useStore($tipsEnabled)
   const toursEnabled = useStore($toursEnabled)
   const spentTips = useStore($spentTipCount)
@@ -100,7 +106,12 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
             <AccentRow />
             <SidebarViewRow />
           </SettingsCard>
-          {ownsArtwork && <ArtworkPicker />}
+          <ArtworkPicker
+            disabled={!ownsArtwork}
+            disabledNote={copy.artworkDisabledNote}
+            onResetTheme={() => setTheme(PORTAL_SKIN_NAME)}
+            resetThemeLabel={copy.switchToPortal}
+          />
         </section>
 
         <SettingsGroup meta={forHost(pages.savedHere)} title={copy.reading}>
@@ -109,6 +120,20 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
                 opening Advanced or finding Window & layout. */}
             <InterfaceModeSettings includeShellToggle={false} />
             <RedesignedInterfaceToggle />
+            <ToggleRow
+              checked={edgeHoverReveal}
+              description={t.settings.appearance.edgeHoverRevealDesc}
+              id={settingElementId(ids.edgeHoverReveal)}
+              label={t.settings.appearance.edgeHoverRevealTitle}
+              onChange={setEdgeHoverReveal}
+            />
+            <ToggleRow
+              checked={composerAutopredict}
+              description={t.settings.appearance.composerAutopredictDesc}
+              id={settingElementId(ids.composerAutopredict)}
+              label={t.settings.appearance.composerAutopredictTitle}
+              onChange={setComposerAutopredict}
+            />
             <ListRow
               action={
                 <SegmentedControl
@@ -153,18 +178,28 @@ export function AppearanceOverview({ advanced, search }: AppearanceOverviewProps
                 }}
               />
             </div>
-            {ownsArtwork && (
-              <ToggleRow
-                checked={artworkChoice !== NO_ARTWORK}
-                description={copy.artworkDescription}
-                id={settingElementId(ids.artwork)}
-                label={copy.artwork}
-                onChange={shown => {
-                  setArtworkShown(shown)
-                  recordIaAction(shown ? 'ia.theme_pick.art_default' : 'ia.theme_pick.art_none')
-                }}
-              />
-            )}
+            <ToggleRow
+              below={
+                !ownsArtwork && (
+                  <RowFootnoteAction onClick={() => setTheme(PORTAL_SKIN_NAME)}>
+                    {copy.switchToPortal}
+                  </RowFootnoteAction>
+                )
+              }
+              checked={ownsArtwork && artworkChoice !== NO_ARTWORK}
+              description={ownsArtwork ? copy.artworkDescription : copy.artworkDisabledNote}
+              disabled={!ownsArtwork}
+              id={settingElementId(ids.artwork)}
+              label={copy.artwork}
+              onChange={shown => {
+                if (!ownsArtwork) {
+                  return
+                }
+
+                setArtworkShown(shown)
+                recordIaAction(shown ? 'ia.theme_pick.art_default' : 'ia.theme_pick.art_none')
+              }}
+            />
           </SettingsCard>
         </SettingsGroup>
 

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import type { ProfileScope } from '@/hermes'
+import { ExternalLink } from '@/lib/external-link'
 import { Loader2 } from '@/lib/icons'
 import { notify, notifyError } from '@/store/notifications'
 
@@ -130,9 +131,9 @@ export function OxeegenConnectionForm({ intro, onSaved, profile, requestGateway,
           {OXEEGEN.signupUrl ? (
             <>
               {' '}
-              <a className="underline" href={OXEEGEN.signupUrl} rel="noreferrer" target="_blank">
+              <ExternalLink className="underline" href={OXEEGEN.signupUrl}>
                 {s.getKey}
-              </a>
+              </ExternalLink>
             </>
           ) : null}
         </span>

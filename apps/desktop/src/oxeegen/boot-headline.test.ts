@@ -11,4 +11,8 @@ describe('loading screen headline', () => {
       expect(TRANSLATIONS[locale].boot.loadingDesktopHeadline).toContain('Oxee Hermes')
     }
   })
+
+  it('reads "Il s’ouvre" in French, after the product name', () => {
+    expect(TRANSLATIONS.fr.boot.loadingSubtitle).toBe('Il s’ouvre ici dès que votre agent est prêt. Cela peut prendre un moment.')
+  })
 })

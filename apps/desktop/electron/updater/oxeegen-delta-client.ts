@@ -221,44 +221,31 @@ export class DeltaClient {
     const script = path.join(scriptDir, DELTA_SWAP_SCRIPT)
     fs.copyFileSync(path.join(this.deps.resourcesPath, DELTA_SWAP_SCRIPT), script)
 
-    // PowerShell 5.1 exits before running -File under DETACHED_PROCESS: cmd gives it a hidden
-    // console and returns at once (relaunch-waiter.ts does the same).
+    // PowerShell 5.1 exits before running a script under DETACHED_PROCESS: a hidden cmd console
+    // runs it instead (relaunch-waiter.ts does the same). The script's working directory pins its
+    // folder: never the install, which the swap renames.
     const wrapped = wrapHandoffForDetachedConsole(
+      script,
       {
-        command: POWERSHELL_PATH,
-        args: [
-          '-NoProfile',
-          '-NonInteractive',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-File',
-          script,
-          '-InstallDir',
-          this.deps.installDir,
-          '-StagedDir',
-          staged.stagingDir,
-          '-Version',
-          staged.plan.to,
-          '-ExeName',
-          this.deps.exeName,
-          '-FailureMarker',
-          this.failureMarker,
-          '-AppPid',
-          String(this.deps.pid)
-        ],
-        scriptPath: script
+        InstallDir: this.deps.installDir,
+        StagedDir: staged.stagingDir,
+        Version: staged.plan.to,
+        ExeName: this.deps.exeName,
+        FailureMarker: this.failureMarker,
+        AppPid: this.deps.pid
       },
-      []
+      this.deps.tempDir,
+      process.env
     )
 
     const spawn = this.deps.spawn ?? nodeSpawn
 
-    const child = spawn(path.win32.resolve(POWERSHELL_PATH, '../../../cmd.exe'), wrapped.args, {
+    const child = spawn(wrapped.command, wrapped.args, {
       detached: wrapped.detached,
       stdio: 'ignore',
       windowsHide: true,
-      // A working directory pins its folder: never the install, which the swap renames.
-      cwd: this.deps.tempDir
+      cwd: wrapped.cwd,
+      env: wrapped.env
     })
 
     child.unref()

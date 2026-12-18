@@ -128,7 +128,7 @@ français (captures de la vidéo marketing), `launch.mjs` lance l'app sur n'impo
 
 Tests upstream adaptés au comportement Oxeegen (également lancés par le script) : `product-identity`,
 `commit-stamp-identity`, `titlebar-app-actions`, `classic-skin`, `persist-accent`, `backend-sync`,
-`helpers` (voix), `skip-gate`, `actions` (raccourci), `voice-field-visible` et `subpages` (page Voix), `test_voice_client_config` (langue STT par défaut), `settings-search` (fournisseur TTS masqué). Deux tests de `consent-dialog` sont `skip` :
+`helpers` (voix), `skip-gate`, `actions` (raccourci), `voice-field-visible` et `subpages` (page Voix), `test_voice_client_config` (langue STT par défaut), `settings-search` (fournisseur TTS masqué), `model-picker` (reconnexion par Paramètres › Fournisseurs), `providers-settings` (compte Nous déconnecté masqué), `custom-skin` (thème par défaut Oxeegen). Deux tests de `consent-dialog` sont `skip` :
 la fonctionnalité est désactivée.
 
 ## Vérifier

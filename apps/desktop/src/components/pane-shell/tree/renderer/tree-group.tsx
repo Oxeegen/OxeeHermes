@@ -1074,6 +1074,7 @@ export function TreeGroup({
                     <PaneTab
                       {...tabKeyboardProps(paneId)}
                       active={isActive}
+                      aria-describedby={chrome.tabDescription ? `${paneId}-tab-description` : undefined}
                       aria-label={title}
                       aria-selected={paneId === activeId}
                       data-pinned-tab={tabPinnedFlag(isPinnedFirst)}
@@ -1158,13 +1159,19 @@ export function TreeGroup({
                       style={tabCursorStyle(isPinnedFirst)}
                     >
                       {chrome.tabLead ? (
-                        <span className="ml-2 -mr-1 flex shrink-0 items-center">
-                          <TabKeyHint groupId={node.id} slot={index + 1}>
-                            {chrome.tabLead()}
-                          </TabKeyHint>
-                        </span>
+                        <TabKeyHint groupId={node.id} slot={index + 1}>
+                          {/* An idle chat's lead renders nothing; `empty:` drops
+                              the spacing wrapper so its margins don't widen the
+                              tab or clip the label sooner. */}
+                          <span className="ml-2 -mr-1 flex shrink-0 items-center empty:hidden">{chrome.tabLead()}</span>
+                        </TabKeyHint>
                       ) : null}
                       <PaneTabLabel>{tabLabel(paneId)}</PaneTabLabel>
+                      {chrome.tabDescription && (
+                        <span className="sr-only" id={`${paneId}-tab-description`}>
+                          {chrome.tabDescription()}
+                        </span>
+                      )}
                     </PaneTab>
                   )
 

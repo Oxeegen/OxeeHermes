@@ -13,13 +13,25 @@ export const OXEEGEN_BOOT_HEADLINE: Readonly<Record<BundledLocale, string>> = {
   'zh-hant': '正在載入 Oxee Hermes…'
 }
 
+/** The subtitle's pronoun follows the product name the headline now uses (upstream: "l’app de bureau"). */
+const OXEEGEN_BOOT_SUBTITLE: Readonly<Partial<Record<BundledLocale, string>>> = {
+  fr: 'Il s’ouvre ici dès que votre agent est prêt. Cela peut prendre un moment.'
+}
+
 export function withOxeegenBootHeadline(
   catalogs: Record<BundledLocale, Translations>
 ): Record<BundledLocale, Translations> {
   return Object.fromEntries(
     Object.entries(catalogs).map(([locale, t]) => [
       locale,
-      { ...t, boot: { ...t.boot, loadingDesktopHeadline: OXEEGEN_BOOT_HEADLINE[locale as BundledLocale] } }
+      {
+        ...t,
+        boot: {
+          ...t.boot,
+          loadingDesktopHeadline: OXEEGEN_BOOT_HEADLINE[locale as BundledLocale],
+          loadingSubtitle: OXEEGEN_BOOT_SUBTITLE[locale as BundledLocale] ?? t.boot.loadingSubtitle
+        }
+      }
     ])
   ) as Record<BundledLocale, Translations>
 }

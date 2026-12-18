@@ -39,6 +39,7 @@ import { MachineUpdateAction, machineVersionLine } from './machine-version'
 import { useMachineVersionCopy } from './machine-version-copy'
 import { ListRow, Pill } from './primitives'
 import { useSettingsPagesCopy } from './settings-pages-copy'
+import { useSshAgentToolsCopy } from './ssh-agent-tools-copy'
 
 const KIND_ICONS: Record<DesktopConnectionKind, typeof Globe> = {
   cloud: Cloud,
@@ -100,6 +101,7 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
   const { t } = useI18n()
   const cloudCopy = useCloudMachinesCopy()
   const s = t.settings.connections
+  const agentToolsCopy = useSshAgentToolsCopy()
   const redesign = usePortalShell()
   const { conn, isPrimary } = actions
   const Icon = KIND_ICONS[conn.kind]
@@ -137,6 +139,7 @@ export function ConnectionRow({ cloudOrigin, isCurrent, kindMeta, peers, ...acti
           {isPrimary && <Pill>{s.primaryPill}</Pill>}
           {conn.kind === 'local' && <Pill>{s.managedPill}</Pill>}
           {conn.adminManaged && <AdminManagedPill />}
+          {conn.kind === 'ssh' && conn.agentExec && <Pill>{agentToolsCopy.rowBadge}</Pill>}
         </span>
       }
     />
@@ -156,6 +159,7 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
   const { t } = useI18n()
   const cloudCopy = useCloudMachinesCopy()
   const s = t.settings.connections
+  const agentToolsCopy = useSshAgentToolsCopy()
   const pages = useSettingsPagesCopy()
   const roster = useStore($fleetRoster)
   const gatewayState = useStore($gatewayState)
@@ -185,6 +189,7 @@ function PortalConnectionRow({ cloudOrigin, isCurrent, kindMeta, peerHint, ...ac
       : connectionAddress(conn) || kindMeta[conn.kind].desc,
     machineVersionLine(version, versionCopy),
     agents === null ? null : pages.gateway.agents(agents),
+    conn.kind === 'ssh' && conn.agentExec ? agentToolsCopy.rowBadge : null,
     isPrimary ? s.primaryPill : null,
     peerHint
   ]
